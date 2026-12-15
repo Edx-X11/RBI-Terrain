@@ -36,6 +36,12 @@ java -jar rbiterrain-core/build/libs/rbiterrain-core-*.jar build --bbox 56.00,-4
 
 A build writes `NAME.rbiterrain` (the package the Unity tool and the mod read), `NAME-preview.png` (a shaded relief map) and `NAME-web.json` (what the website's 3D view shows). Options: `--cell METRES`, `--max CELLS`, `--out DIR`, `--cache DIR`, `--offline`. The format is described in the [wiki](https://github.com/Edx-X11/RBI-Terrain/wiki/Package-Format).
 
+## In Unity (VRChat)
+
+Add **RBI Terrain** from the E_DX listing in the VRChat Creator Companion (`https://vpm.etworks.xyz/vpm.json`), then
+**EDX Assets > Terrain > Import Real Place** and pick a `.rbiterrain` file: you get a Unity terrain with the real
+heights, ground cover, a water surface and the buildings. See the [Terrain wiki page](https://github.com/Edx-X11/RBI-Seedgen/wiki/Terrain).
+
 ## The data, and who made it
 
 - **Buildings, roads, rivers, lochs, woods and land use:** © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the Open Database Licence, through the Overpass API (three public servers, tried in turn).
