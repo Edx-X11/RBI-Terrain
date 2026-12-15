@@ -46,7 +46,7 @@ class ShapesTest {
         double[] line = new double[202];
         for (int i = 0; i <= 100; i++) { line[2 * i] = i; line[2 * i + 1] = (i == 50) ? 10 : 0; }
         double[] s = Exports.simplify(line, 1);
-        assertEquals(6, s.length, "straight runs collapse; the bump stays");
+        assertEquals(10, s.length, "straight runs collapse to the ends; the spike keeps its three points");
     }
 
     @Test
