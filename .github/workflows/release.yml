@@ -1,0 +1,72 @@
+name: Release
+
+# Automatic releases: when a push to main changes rbiterrainVersion in gradle.properties to a version that has no
+# release yet, this builds and tests that version and publishes release v<version> with the command-line jar,
+# SHA256SUMS.txt and that version's CHANGELOG notes. Nothing to click: bump the version, merge, done.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Is there a new version?
+        id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(sed -n 's/^rbiterrainVersion=//p' gradle.properties | tr -d '[:space:]')
+          echo "$v" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "rbiterrainVersion must look like 1.2.3, not '$v'"; exit 1; }
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          if gh release view "v$v" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "v$v is already released: nothing to do"; echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-java@v5
+        if: steps.v.outputs.new == 'true'
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        if: steps.v.outputs.new == 'true'
+      - name: Build and test
+        if: steps.v.outputs.new == 'true'
+        run: ./gradlew --no-daemon test jar
+      - name: Publish the release
+        if: steps.v.outputs.new == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="${{ steps.v.outputs.version }}"
+          mkdir release
+          cp "rbiterrain-core/build/libs/rbiterrain-core-$v.jar" "release/rbiterrain-$v.jar"
+          (cd release && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          # this version's section of the changelog
+          awk -v v="$v" '/^## /{p = index($0, "## " v) == 1; next} p' CHANGELOG.md > section.md
+          cat > notes.md <<NOTES
+          ## Download
+
+          | What | File |
+          |---|---|
+          | Command line (Java 21) | \`rbiterrain-$v.jar\`: \`java -jar rbiterrain-$v.jar places\`, then \`build --place loch-lomond\` |
+
+          Check a download with \`sha256sum -c SHA256SUMS.txt\`. Map data © OpenStreetMap contributors (ODbL);
+          elevation from Terrain Tiles: see CREDITS.txt in every package you build.
+
+          ## What's in it
+
+          NOTES
+          cat section.md >> notes.md
+          gh release create "v$v" release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "RBI Terrain $v" --notes-file notes.md --latest

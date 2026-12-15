@@ -25,6 +25,8 @@ RBI Terrain fetches open map data for an area and builds it into terrain: a heig
 
 ## Try it
 
+Download `rbiterrain-<version>.jar` from [Releases](https://github.com/Edx-X11/RBI-Terrain/releases) (needs Java 21) and run `java -jar rbiterrain-<version>.jar places`. Or build it yourself:
+
 ```
 ./gradlew jar
 java -jar rbiterrain-core/build/libs/rbiterrain-core-*.jar places
@@ -42,6 +44,8 @@ A build writes `NAME.rbiterrain` (the package the Unity tool and the mod read), 
 Every file RBI Terrain makes carries these credits, and so do the site, the app and the mod. Downloads are polite: a clear User-Agent, a pause between requests, retries that back off, and a disk cache so nothing is fetched twice.
 
 ## How it's built
+
+Releases are automatic: raising `rbiterrainVersion` in `gradle.properties` on main builds, tests and publishes that version with its changelog notes.
 
 ```
 rbiterrain-core/   the engine: areas, projection, elevation tiles, Overpass, rasterising, exports, CLI; tests
