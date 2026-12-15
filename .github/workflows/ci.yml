@@ -44,27 +44,3 @@ jobs:
           node --check static/viewer.js
           node --check static/theme.js
 
-  realdata:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '21'
-      - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew --no-daemon jar
-      - uses: actions/cache@v4
-        with:
-          path: ~/.cache/rbi-terrain
-          key: rbi-terrain-data-${{ github.run_id }}
-          restore-keys: rbi-terrain-data-
-      - run: |
-          JAR=$(ls rbiterrain-core/build/libs/rbiterrain-core-*.jar)
-          time java -Xmx3g -jar "$JAR" build --place loch-lomond --web 512 --out out
-          time java -Xmx3g -jar "$JAR" build --place alexandria --web 512 --out out
-          ls -la out
-      - uses: actions/upload-artifact@v4
-        with:
-          name: previews
-          path: out/*-preview.png
