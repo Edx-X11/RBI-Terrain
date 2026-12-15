@@ -51,6 +51,10 @@ public final class Http {
         }
     }
 
+    /** How many times every mirror is tried, and the rest before the second round (doubling after that). */
+    static int ROUNDS = 3;
+    static long ROUND_REST_MS = 60_000L;
+
     /** GETs the first mirror that answers; the body is cached under `kind/key`. */
     public byte[] get(String kind, String key, List<String> urls) throws IOException {
         return fetch(kind, key, urls, null, null);
@@ -70,7 +74,11 @@ public final class Http {
         if (Files.isRegularFile(file)) return Files.readAllBytes(file);
         if (!online) throw new IOException("not in the cache and downloads are off: " + kind + "/" + key);
         IOException lastError = null;
-        for (String url : urls) {
+        // Every mirror, then all of them again after a rest: public Overpass servers are often busy for a few
+        // minutes at a time (504 from all of them at once), and a long build shouldn't fail on one bad patch.
+        for (int round = 0; round < ROUNDS; round++) {
+          if (round > 0) sleep(ROUND_REST_MS << (round - 1));
+          for (String url : urls) {
             for (int attempt = 0; attempt < 3; attempt++) {
                 try {
                     politePause();
@@ -104,6 +112,7 @@ public final class Http {
                     sleep(2000L << attempt);
                 }
             }
+          }
         }
         throw lastError != null ? lastError : new IOException("no URL to fetch");
     }
