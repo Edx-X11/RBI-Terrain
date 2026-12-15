@@ -9,7 +9,7 @@ import java.util.Map;
  * is a flat array lat0, lon0, lat1, lon1, ... Areas are closed rings (outer and inner, filled even-odd, so islands
  * in a loch stay land); lines are open.
  */
-public record Feature(long id, Kind kind, Map<String, String> tags, List<double[]> parts, boolean area) {
+public record Feature(long id, boolean relation, Kind kind, Map<String, String> tags, List<double[]> parts, boolean area) {
 
     public enum Kind { BUILDING, ROAD, RAIL, WATERWAY, WATER, LAND }
 

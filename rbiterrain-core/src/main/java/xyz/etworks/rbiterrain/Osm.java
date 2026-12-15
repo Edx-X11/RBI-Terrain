@@ -41,11 +41,42 @@ public final class Osm {
                 + ");\nout geom;\n";
     }
 
+    /** Pieces of an area no bigger than this a side, so each query is light on the servers. */
+    public static final double PIECE_METRES = 6000;
+
+    /**
+     * Everything in the box. Big areas are asked for in pieces (each cached on its own) and joined back up; a
+     * feature that crosses pieces comes back whole in each and is kept once.
+     */
     public static List<Feature> fetch(Http http, GeoBox box) throws IOException {
+        int nx = Math.max(1, (int) Math.ceil(box.widthMetres() / PIECE_METRES));
+        int ny = Math.max(1, (int) Math.ceil(box.heightMetres() / PIECE_METRES));
+        java.util.Map<String, Feature> seen = new LinkedHashMap<>();
+        for (int j = 0; j < ny; j++)
+            for (int i = 0; i < nx; i++) {
+                GeoBox piece = new GeoBox(box.south() + (box.north() - box.south()) * j / ny, box.west() + (box.east() - box.west()) * i / nx,
+                        box.south() + (box.north() - box.south()) * (j + 1) / ny, box.west() + (box.east() - box.west()) * (i + 1) / nx);
+                for (Feature f : fetchOne(http, piece)) seen.putIfAbsent((f.relation() ? "r" : "w") + f.id(), f);
+            }
+        return new ArrayList<>(seen.values());
+    }
+
+    static List<Feature> fetchOne(Http http, GeoBox box) throws IOException {
         String q = query(box);
         byte[] body = http.post("overpass", Http.key("overpass-v1", q) + ".json", SERVERS,
-                "data=" + URLEncoder.encode(q, StandardCharsets.UTF_8));
+                "data=" + URLEncoder.encode(q, StandardCharsets.UTF_8), Osm::problem);
         return parse(new String(body, StandardCharsets.UTF_8));
+    }
+
+    /** Why an Overpass answer can't be used (an HTML error page, or a query that ran out of time), or null. */
+    static String problem(byte[] body) {
+        int i = 0;
+        while (i < body.length && Character.isWhitespace(body[i])) i++;
+        if (i >= body.length || body[i] != '{') return "the server sent an error page instead of data";
+        String head = new String(body, 0, Math.min(body.length, 4096), StandardCharsets.UTF_8);
+        String tail = new String(body, Math.max(0, body.length - 4096), Math.min(body.length, 4096), StandardCharsets.UTF_8);
+        if (head.contains("\"remark\"") && head.contains("runtime error") || tail.contains("runtime error")) return "the query ran out of time or memory";
+        return null;
     }
 
     /** Reads an Overpass "out geom" JSON answer into features. */
@@ -69,7 +100,7 @@ public final class Osm {
                 if (line.length < 4) continue;
                 boolean closed = line.length >= 8 && line[0] == line[line.length - 2] && line[1] == line[line.length - 1];
                 boolean area = closed && isArea(kind, tags);
-                out.add(new Feature(id, kind, tags, List.of(line), area));
+                out.add(new Feature(id, false, kind, tags, List.of(line), area));
             } else if ("relation".equals(type)) {
                 List<double[]> pieces = new ArrayList<>();
                 Object members = e.get("members");
@@ -81,7 +112,7 @@ public final class Osm {
                         if (c.length >= 4) pieces.add(c);
                     }
                 List<double[]> rings = Rings.join(pieces);
-                if (!rings.isEmpty()) out.add(new Feature(id, kind, tags, rings, true));
+                if (!rings.isEmpty()) out.add(new Feature(id, true, kind, tags, rings, true));
             }
         }
         return out;

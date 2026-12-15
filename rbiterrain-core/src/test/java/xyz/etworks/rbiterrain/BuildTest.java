@@ -161,6 +161,28 @@ class BuildTest {
     }
 
     @Test
+    void badAnswersAreRefused() {
+        byte[] html = "<?xml version=\"1.0\"?><html>Too many requests</html>".getBytes(StandardCharsets.UTF_8);
+        assertNotNull(Osm.problem(html));
+        assertNotNull(Osm.problem("{\"remark\": \"runtime error: Query timed out\", \"elements\": []}".getBytes(StandardCharsets.UTF_8)));
+        assertNull(Osm.problem(" {\"elements\": []}".getBytes(StandardCharsets.UTF_8)));
+    }
+
+    @Test
+    void bigAreasComeInPiecesAndJoin(@TempDir Path cache) throws Exception {
+        GeoBox box = GeoBox.around(LAT, LON, 10000, 4000);   // 2 x 1 pieces
+        int nx = (int) Math.ceil(box.widthMetres() / Osm.PIECE_METRES);
+        assertEquals(2, nx);
+        GeoBox left = new GeoBox(box.south(), box.west(), box.north(), box.west() + (box.east() - box.west()) / 2);
+        GeoBox right = new GeoBox(box.south(), box.west() + (box.east() - box.west()) / 2, box.north(), box.east());
+        String road = "{\"type\":\"way\",\"id\":42,\"tags\":{\"highway\":\"primary\"},\"geometry\":" + Fixtures.geom(LAT, LON - 0.05, LAT, LON + 0.05) + "}";
+        Fixtures.overpass(cache, left, "{\"elements\":[" + road + "]}");
+        Fixtures.overpass(cache, right, "{\"elements\":[" + road + ",{\"type\":\"way\",\"id\":43,\"tags\":{\"building\":\"yes\"},\"geometry\":" + Fixtures.geom(Fixtures.square(LAT, LON + 0.03, 0.0001)) + "}]}");
+        List<Feature> f = Osm.fetch(new Http(cache, false, 0), box);
+        assertEquals(2, f.size(), "the road crossing both pieces is kept once");
+    }
+
+    @Test
     void offlineMissIsClear(@TempDir Path cache) {
         Http http = new Http(cache, false, 0);
         Exception e = assertThrows(java.io.IOException.class, () -> http.get("x", "y", List.of("https://example.invalid/")));

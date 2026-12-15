@@ -53,15 +53,19 @@ public final class Http {
 
     /** GETs the first mirror that answers; the body is cached under `kind/key`. */
     public byte[] get(String kind, String key, List<String> urls) throws IOException {
-        return fetch(kind, key, urls, null);
+        return fetch(kind, key, urls, null, null);
     }
 
-    /** POSTs a form body (Overpass queries) to the first mirror that answers; cached the same way. */
-    public byte[] post(String kind, String key, List<String> urls, String form) throws IOException {
-        return fetch(kind, key, urls, form);
+    /**
+     * POSTs a form body (Overpass queries) to the first mirror that gives a good answer; cached the same way. `check`
+     * returns why an answer is no good (a busy server's error page arrives as 200 too), or null if it's fine; bad
+     * answers are never cached.
+     */
+    public byte[] post(String kind, String key, List<String> urls, String form, java.util.function.Function<byte[], String> check) throws IOException {
+        return fetch(kind, key, urls, form, check);
     }
 
-    private byte[] fetch(String kind, String key, List<String> urls, String form) throws IOException {
+    private byte[] fetch(String kind, String key, List<String> urls, String form, java.util.function.Function<byte[], String> check) throws IOException {
         Path file = cache.resolve(kind).resolve(key);
         if (Files.isRegularFile(file)) return Files.readAllBytes(file);
         if (!online) throw new IOException("not in the cache and downloads are off: " + kind + "/" + key);
@@ -73,6 +77,12 @@ public final class Http {
                     HttpRequest.Builder rb = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(180)).header("User-Agent", USER_AGENT);
                     if (form != null) rb.header("Content-Type", "application/x-www-form-urlencoded").POST(HttpRequest.BodyPublishers.ofString(form));
                     HttpResponse<byte[]> r = client.send(rb.build(), HttpResponse.BodyHandlers.ofByteArray());
+                    String bad = r.statusCode() == 200 && check != null ? check.apply(r.body()) : null;
+                    if (bad != null) {
+                        lastError = new IOException(url + ": " + bad);
+                        sleep(15000L << attempt);   // usually "too busy": give it time
+                        continue;
+                    }
                     if (r.statusCode() == 200) {
                         Files.createDirectories(file.getParent());
                         Path tmp = file.resolveSibling(file.getFileName() + ".part");
