@@ -1,0 +1,35 @@
+/* RBI Terrain site, by Maddie/Matta (E_DX). MIT licence. Builds on the shared E_DX base.css. */
+.terrain-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(20px, 3vw, 40px);
+  align-items: center;
+  padding: clamp(28px, 5vw, 64px) var(--gutter) 24px;
+  max-width: 1280px;
+  margin: 0 auto;
+}
+.terrain-hero h1 { font: 600 clamp(2rem, 4.2vw, 3.2rem)/1.08 var(--serif); margin: 0 0 0.4em; color: var(--bright); }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin: 18px 0 8px; }
+.controls label { display: flex; gap: 8px; align-items: center; color: var(--dim); }
+.controls input[type="range"] { accent-color: var(--rose); width: 140px; }
+.controls output { min-width: 3ch; color: var(--ink); font-variant-numeric: tabular-nums; }
+.viewer { position: relative; margin: 0; }
+.viewer canvas, .viewer .flat {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 16px;
+  background: radial-gradient(ellipse at 50% 30%, var(--night3), var(--night0) 75%);
+  border: 1px solid var(--night3);
+  touch-action: none;
+  cursor: grab;
+}
+.viewer .flat { object-fit: contain; cursor: default; }
+.viewer canvas:active { cursor: grabbing; }
+.viewer canvas:focus-visible { outline: 2px solid var(--rose); outline-offset: 3px; }
+.credit { font-size: 0.82rem; color: var(--fog); margin-top: 8px; }
+.credit a { color: var(--dim); }
+:root[data-theme="light"] .viewer canvas { background: radial-gradient(ellipse at 50% 30%, #f7eef0, #e3d3d7 75%); }
+@media (max-width: 860px) {
+  .terrain-hero { grid-template-columns: 1fr; }
+}
