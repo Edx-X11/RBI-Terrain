@@ -97,7 +97,8 @@ public final class Http {
     /** Part of a big file, kept like everything else. Tried a few times, then given up on. */
     public byte[] range(String kind, String url, long from, int n) throws IOException {
         Path file = cache.resolve(kind).resolve(key(url, from + "+" + n));
-        if (Files.isRegularFile(file)) return Files.readAllBytes(file);
+        // A short one was cut off on its way here by an older version, which kept it.
+        if (Files.isRegularFile(file) && (!online || Files.size(file) >= n)) return Files.readAllBytes(file);
         if (!online) throw new IOException("not in the cache and downloads are off: " + url);
         IOException last = null;
         for (int attempt = 0; attempt < 3; attempt++)
@@ -118,6 +119,27 @@ public final class Http {
         throw last;
     }
 
+    interface Getter { byte[] get() throws IOException; }
+    interface Reading<T> { T read(byte[] b) throws IOException; }
+
+    /** Gets a file and reads it. If it turns out damaged, the kept copy is thrown away and it's fetched once more. */
+    <T> T sound(String kind, String key, Getter get, Reading<T> how) throws IOException {
+        byte[] b = get.get();
+        try {
+            return how.read(b);
+        } catch (IOException | RuntimeException e) {
+            if (!online) throw new IOException("the kept copy of " + kind + "/" + key + " is damaged", e);
+        }
+        Files.deleteIfExists(cache.resolve(kind).resolve(key));
+        b = get.get();
+        try {
+            return how.read(b);
+        } catch (IOException | RuntimeException e) {
+            Files.deleteIfExists(cache.resolve(kind).resolve(key));
+            throw new IOException("a piece of the map arrived damaged twice: " + kind + "/" + key, e);
+        }
+    }
+
     private static void keep(Path file, byte[] body) throws IOException {
         Files.createDirectories(file.getParent());
         Path tmp = Files.createTempFile(file.getParent(), "get", ".part");
@@ -136,7 +158,10 @@ public final class Http {
 
     private byte[] fetch(String kind, String key, List<String> urls, String form, java.util.function.Function<byte[], String> check) throws IOException {
         Path file = cache.resolve(kind).resolve(key);
-        if (Files.isRegularFile(file)) return Files.readAllBytes(file);
+        if (Files.isRegularFile(file)) {
+            byte[] kept = Files.readAllBytes(file);
+            if (!online || check == null || check.apply(kept) == null) return kept;
+        }
         if (!online) throw new IOException("not in the cache and downloads are off: " + kind + "/" + key);
         IOException lastError = null;
         // Every mirror, then all of them again after a rest: public Overpass servers are often busy for a few
@@ -214,7 +239,11 @@ public final class Http {
             // A server that ignores the range would send the whole file, which can be gigabytes.
             if (range != null && status == 200) { c.disconnect(); return new Answer(status, new byte[0]); }
             try (InputStream in = status < 400 ? c.getInputStream() : c.getErrorStream()) {
-                return new Answer(status, in == null ? new byte[0] : readAll(in));
+                byte[] body = in == null ? new byte[0] : readAll(in);
+                // Java doesn't mind when a connection drops halfway; it just ends early.
+                long whole = c.getContentLengthLong();
+                if (status < 400 && whole >= 0 && body.length < whole) throw new IOException(url + " was cut off after " + body.length + " of " + whole + " bytes");
+                return new Answer(status, body);
             }
         }
         throw new IOException(url + " sent us round in circles");

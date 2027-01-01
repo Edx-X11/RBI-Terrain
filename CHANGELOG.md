@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.1 (2027-01-02)
+
+Bug fixes, from a night of feeding RBI Terrain broken things:
+
+- A download that stopped halfway was kept as if it was whole, so that place stayed broken until the cache was cleared. It's fetched again now, and half files that older versions kept are replaced.
+- Some damaged `.rbiterrain` files opened but couldn't be exported, and some stopped the app from answering. They're refused with a message, or the damaged part is left out.
+- "Get this place" did nothing when the area reached over the edge of the map. It says so now.
+- Saved files can be read by other people on the same computer, as files normally can, and saving through a link keeps the link.
+- Lands called only symbols, or something Windows keeps for itself such as "con", get a name every system allows. From the command line, names in any alphabet work.
+- A huge picture in the stamps folder no longer uses up all the memory.
+
 ## 0.6.0 (2027-01-01)
 
 - **Detailed Scotland:** where the Scottish public sector LiDAR surveys have been, real places with cells of 10 m or less use heights measured by laser every half metre or metre, in place of ones about 30 m apart. The newest survey at each spot is used, and the edges are eased into the ordinary heights. `--no-lidar` turns it off. Much of the Central Belt is covered, Alexandria included; many hills, such as Ben Lomond, aren't yet, and new surveys are picked up as they're published.

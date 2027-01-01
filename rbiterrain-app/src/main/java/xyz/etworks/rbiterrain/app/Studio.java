@@ -46,6 +46,7 @@ import xyz.etworks.rbiterrain.Heightmaps;
 import xyz.etworks.rbiterrain.Http;
 import xyz.etworks.rbiterrain.LandClass;
 import xyz.etworks.rbiterrain.Meshes;
+import xyz.etworks.rbiterrain.Names;
 import xyz.etworks.rbiterrain.MinecraftWorld;
 import xyz.etworks.rbiterrain.PackageReader;
 import xyz.etworks.rbiterrain.PictureStamp;
@@ -502,19 +503,27 @@ final class Studio {
             String why = null;
             try { job.run(stop); }
             catch (OutOfMemoryError e) { why = "There isn't enough memory for that. Try a smaller area, or less detail."; }
-            catch (Exception e) { if (!stop.get()) { e.printStackTrace(); why = e.getMessage() == null ? e.toString() : e.getMessage(); } }
+            catch (Exception e) { if (!stop.get()) { e.printStackTrace(); why = sentence(e); } }
             String w = why;
             SwingUtilities.invokeLater(() -> {
                 if (stop.get()) return;   // the box has already gone
                 view.cancel = null;
                 view.work(null, 0);
-                if (w != null) Ui.tell(frame, "That didn't work", Character.toUpperCase(w.charAt(0)) + w.substring(1) + (w.endsWith(".") ? "" : "."));
+                if (w != null) Ui.tell(frame, "That didn't work", w + (w.endsWith(".") ? "" : "."));
             });
         }, "work");
         t.setDaemon(true);
         view.cancel = canStop ? () -> { stop.set(true); t.interrupt(); view.cancel = null; view.work(null, 0); status.say("Stopped"); } : null;
         view.work(what, -1);
         t.start();
+    }
+
+    private static String sentence(Exception e) {
+        String m = e.getMessage();
+        if (m == null || m.trim().isEmpty()) return e.toString();
+        if (e instanceof java.nio.file.AccessDeniedException) return "This computer doesn't let RBI Terrain use " + m;
+        if (e instanceof java.nio.file.NoSuchFileException) return "There's nothing at " + m;
+        return Character.toUpperCase(m.charAt(0)) + m.substring(1);
     }
 
     private boolean mayLose(String what) {
@@ -580,7 +589,7 @@ final class Studio {
             String said;
             double tall = 0;
             try { tall = PictureStamp.copy(m, at[0], at[1], r, to); said = "Kept. Click to stamp it, or share " + to; }
-            catch (IOException e) { said = Character.toUpperCase(e.getMessage().charAt(0)) + e.getMessage().substring(1); }
+            catch (IOException e) { said = sentence(e); }
             double t = tall;
             String s = said;
             SwingUtilities.invokeLater(() -> {
@@ -616,7 +625,7 @@ final class Studio {
         return c.showDialog(frame, "Put it here") == JFileChooser.APPROVE_OPTION ? c.getSelectedFile().toPath() : null;
     }
 
-    private static String safe(String n) { String s = n.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]+", " ").trim(); return s.isEmpty() ? "My land" : s; }
+    private static String safe(String n) { return Names.file(n, "My land"); }
 
     void openFile() {
         if (view.busy != null || !mayLose("open another")) return;
@@ -672,7 +681,9 @@ final class Studio {
     }
 
     private static void writeSafely(TerrainModel m, Path p) throws IOException {
-        Path tmp = Files.createTempFile(p.toAbsolutePath().getParent(), ".rbiterrain", ".part");
+        if (Files.exists(p)) p = p.toRealPath();   // a link stays a link
+        // Not createTempFile: its files can only be read by whoever made them, and the finished one would be too.
+        Path tmp = p.toAbsolutePath().resolveSibling("." + Long.toString(System.nanoTime(), 36) + ".part");
         try {
             Exports.writePackage(m, tmp);
             Files.move(tmp, p, StandardCopyOption.REPLACE_EXISTING);
@@ -689,14 +700,14 @@ final class Studio {
         if (p == null || as) p = choose(true, "Save", safe(m.name) + ".rbiterrain", "RBI Terrain files", "rbiterrain");
         if (p == null) return false;
         Path to = p;
-        IOException[] bad = { null };
+        Throwable[] bad = { null };
         java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
         TerrainModel[] copy = { null };
         view.still(x -> { copy[0] = x.copy(); done.countDown(); });
         frame.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.WAIT_CURSOR));
         try { done.await(); writeSafely(copy[0], to); }
         catch (InterruptedException e) { return false; }
-        catch (IOException e) { bad[0] = e; }
+        catch (IOException | RuntimeException | OutOfMemoryError e) { bad[0] = e; }
         finally { frame.setCursor(null); }
         if (bad[0] != null) { Ui.tell(frame, "It couldn't be saved", bad[0] + ". Your work is still open: try saving somewhere else."); return false; }
         file = to;

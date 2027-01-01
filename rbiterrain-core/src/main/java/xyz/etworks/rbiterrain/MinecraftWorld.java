@@ -35,8 +35,7 @@ public final class MinecraftWorld {
 
     /** Makes a folder called `name` in `saves` and gives it back. It never writes into a folder that's already there. */
     public static Path write(BlockPlan plan, GamePalette g, String name, Path saves, DoubleConsumer progress, BooleanSupplier stop) throws IOException {
-        String base = name.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}\\s]+", " ").trim().replaceAll("[. ]+$", "");
-        if (base.isEmpty()) base = "RBI Terrain";
+        String base = Names.file(name, "RBI Terrain");
         Path dir = saves.resolve(base);
         for (int i = 2; Files.exists(dir); i++) dir = saves.resolve(base + " " + i);
         Files.createDirectories(dir.resolve("region"));

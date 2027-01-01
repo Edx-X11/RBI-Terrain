@@ -77,6 +77,9 @@ public final class Osm {
         while (i < body.length && Character.isWhitespace(body[i])) i++;
         if (i >= body.length || body[i] != '{') return "the server sent an error page instead of data";
         String head = new String(body, 0, Math.min(body.length, 4096), StandardCharsets.UTF_8);
+        int end = body.length;
+        while (end > 0 && Character.isWhitespace(body[end - 1])) end--;
+        if (body[end - 1] != '}') return "the answer was cut off";
         String tail = new String(body, Math.max(0, body.length - 4096), Math.min(body.length, 4096), StandardCharsets.UTF_8);
         if (head.contains("\"remark\"") && head.contains("runtime error") || tail.contains("runtime error")) return "the query ran out of time or memory";
         return null;

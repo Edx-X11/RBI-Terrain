@@ -89,8 +89,10 @@ final class Tiff {
             }
             if (strips) { l.tileW = l.width; l.tileH = (int) Math.min(rows, l.height); }
             if ((kind & 4) == 0) {   // 4 is a mask, not a picture
-                if (l.width < 1 || l.height < 1 || l.tileW < 1 || l.tileH < 1 || l.samples != 1 || (long) l.tileW * l.tileH > 1 << 26 || l.offsets == null || l.counts == null
+                if (l.width < 1 || l.height < 1 || l.tileW < 1 || l.tileH < 1 || l.samples != 1 || l.bits < 1 || l.bits > 64 || (long) l.tileW * l.tileH > 1 << 26 || (long) l.tileW * l.tileH * l.bits > 1L << 31 || l.offsets == null || l.counts == null
                         || l.offsets.length != l.counts.length || l.counts.length < (long) l.across() * l.down()) throw odd();
+                for (long c : l.counts) if (c < 0) throw odd();
+                for (long o : l.offsets) if (o < 0) throw odd();
                 out.add(l);
             }
             at = d.next(n);

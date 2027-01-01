@@ -50,6 +50,11 @@ public final class Cli {
         }
     }
 
+    private static String dashes(String name) {
+        String s = name.replaceAll("[^\\p{L}\\p{M}\\p{N}]+", "-").replaceAll("^-|-$", "");
+        return Names.file(s, "land").replace(' ', '-');
+    }
+
     private static void build(String[] args) throws Exception {
         String place = null, bbox = null, name = null, out = "out", cache = null;
         double cell = 0;
@@ -81,7 +86,7 @@ public final class Cli {
             if (name == null) name = p.name();
         } else if (bbox != null) {
             box = GeoBox.parse(bbox);
-            id = name == null ? "area" : name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("^-|-$", "");
+            id = name == null ? "area" : dashes(name).toLowerCase(Locale.ROOT);
             if (name == null) name = "Area";
         } else throw new IllegalArgumentException("give --place or --bbox");
 
@@ -159,7 +164,7 @@ public final class Cli {
         TerrainModel m = PackageReader.read(Paths.get(from));
         Path dir = Paths.get(out);
         Files.createDirectories(dir);
-        String name = m.name.replaceAll("[^\\p{L}\\p{N}]+", "-").replaceAll("^-|-$", "");
+        String name = dashes(m.name);
         GamePalette g = game == null ? GamePalette.minecraft() : GamePalette.parse(new String(Files.readAllBytes(Paths.get(game)), StandardCharsets.UTF_8));
         o.metresPerBlock = block;
         o.seaMetres = sea == null ? BlockPlan.seaFor(m) : sea;
