@@ -62,6 +62,11 @@ jobs:
           $J export live/ben-lomond.rbiterrain --to minecraft --out live/world --block 4
           test -f live/world/"Ben Lomond"/level.dat
           grep -q "pieces from ESA WorldCover" log.txt
+          # Alexandria has been measured by laser three times. The laser heights should be there, and in the right place
+          for lidar in "" --no-lidar; do $J build --place alexandria --cell 4 --no-osm --no-satellite $lidar --out "live/laser$lidar" | tee "laser$lidar.txt"; done
+          grep -q "% of the land" laser.txt
+          pip install --quiet --break-system-packages numpy
+          python3 tools/compare-heights.py live/laser/alexandria.rbiterrain live/laser--no-lidar/alexandria.rbiterrain
           # a desert, with no map at all: it should be mostly sand
           $J build --bbox 29.960,31.110,29.990,31.150 --name Giza --max 400 --no-osm --out live | tee giza.txt
           grep -q "pieces from ESA WorldCover" giza.txt

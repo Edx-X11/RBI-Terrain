@@ -54,7 +54,7 @@ public final class Cli {
         String place = null, bbox = null, name = null, out = "out", cache = null;
         double cell = 0;
         int web = 512, max = 2048;
-        boolean offline = false, cover = true, osm = true;
+        boolean offline = false, cover = true, osm = true, lidar = true;
         for (int i = 1; i < args.length; i++) {
             switch (args[i]) {
                 case "--place": place = args[++i]; break;
@@ -67,6 +67,7 @@ public final class Cli {
                 case "--web": web = Integer.parseInt(args[++i]); break;
                 case "--offline": offline = true; break;
                 case "--no-satellite": cover = false; break;
+                case "--no-lidar": lidar = false; break;
                 case "--no-osm": osm = false; break;
                 default: throw new IllegalArgumentException("unknown option " + args[i]);
             }
@@ -86,7 +87,7 @@ public final class Cli {
 
         Path cacheDir = cache != null ? Paths.get(cache) : Paths.get(System.getProperty("user.home"), ".cache", "rbi-terrain");
         Http http = new Http(cacheDir, !offline, 1100);
-        TerrainModel m = new TerrainBuilder(http).cell(cell).maxCells(max).satellite(cover).osm(osm).log(System.out::println).build(name, box);
+        TerrainModel m = new TerrainBuilder(http).cell(cell).maxCells(max).satellite(cover).osm(osm).lidar(lidar).log(System.out::println).build(name, box);
         Path dir = Paths.get(out);
         Files.createDirectories(dir);
         Exports.writePackage(m, dir.resolve(id + ".rbiterrain"));
@@ -191,7 +192,7 @@ public final class Cli {
                 "  rbiterrain export FILE --to KIND --out DIR  minecraft, schem, godot, roblox, web, glb, obj, stl or heights",
                 "",
                 "Export options: --block METRES  --sea METRES  --game FILE.json  --points N  --size N  --studs N  --mm N  --taller N  --caves  --ores  --no-trees  --no-buildings",
-                "Build options: --cell METRES  --max CELLS  --out DIR  --cache DIR  --web SIDE  --no-osm  --no-satellite  --offline",
+                "Build options: --cell METRES  --max CELLS  --out DIR  --cache DIR  --web SIDE  --no-osm  --no-satellite  --no-lidar  --offline",
                 "Data: OpenStreetMap (ODbL) and the Terrain Tiles open dataset; credits are written into every export."));
     }
 }

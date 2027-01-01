@@ -22,11 +22,12 @@ rbi-terrain build --bbox SOUTH,WEST,NORTH,EAST --name "My place"
 | `--web SIDE` | The web preview's resolution (default 512) |
 | `--no-osm` | Leave out OpenStreetMap: heights and satellite cover only |
 | `--no-satellite` | Leave out ESA WorldCover |
+| `--no-lidar` | Leave out the laser-measured heights |
 | `--offline` | Use only the cache; fail clearly if something's missing |
 
 It writes `ID.rbiterrain`, `ID-preview.png` and `ID-web.json`.
 
-The elevation data is about 25 to 30 m apart in Scotland, so cells finer than that are smooth between the data points. Roads, buildings and water come from OpenStreetMap at full detail whatever the cell size.
+The ordinary elevation data is about 25 to 30 m apart, so cells finer than that are smooth between the data points. Where Scotland has been surveyed by laser there's real detail down to 1 m; see [[Data and Credits]]. Roads, buildings and water come from OpenStreetMap at full detail whatever the cell size.
 
 ## make: a made-up landscape
 

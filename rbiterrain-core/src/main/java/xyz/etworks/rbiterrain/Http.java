@@ -79,6 +79,21 @@ public final class Http {
         throw last != null ? last : new IOException("no URL to fetch");
     }
 
+    /** For things that change, such as a list of files: fetched again once the kept copy is `days` old. */
+    public byte[] recent(String kind, String key, String url, int days) throws IOException {
+        Path file = cache.resolve(kind).resolve(key);
+        if (!online || !Files.isRegularFile(file) || System.currentTimeMillis() - Files.getLastModifiedTime(file).toMillis() < days * 86_400_000L)
+            return getOnce(kind, key, java.util.Collections.singletonList(url));
+        byte[] kept = Files.readAllBytes(file);
+        Files.delete(file);
+        try {
+            return getOnce(kind, key, java.util.Collections.singletonList(url));
+        } catch (IOException e) {
+            keep(file, kept);   // better old than nothing
+            return kept;
+        }
+    }
+
     /** Part of a big file, kept like everything else. Tried a few times, then given up on. */
     public byte[] range(String kind, String url, long from, int n) throws IOException {
         Path file = cache.resolve(kind).resolve(key(url, from + "+" + n));

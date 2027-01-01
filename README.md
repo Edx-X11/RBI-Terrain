@@ -61,11 +61,19 @@ Add **RBI Terrain** from the E_DX listing in the VRChat Creator Companion (`http
 **EDX Assets > Terrain > Import Real Place** and pick a `.rbiterrain` file: you get a Unity terrain with the real
 heights, ground cover, a water surface and the buildings. See the [Terrain wiki page](https://github.com/Edx-X11/RBI-Seedgen/wiki/Terrain).
 
+## Scotland, measured by laser
+
+Small places in Scotland (cells of 10 m or less) come out with their real streets, banks and ditches wherever there's been a public LiDAR survey.
+
+<p align="center"><img src="site/static/img/laser.webp" width="900" alt="Alexandria at 1 m, as shaded ground. On the left, laser heights show streets, a dual carriageway and the river bank. On the right, the ordinary heights are almost smooth."></p>
+<p align="center"><sub>Alexandria at 1 m: laser heights on the left, the ordinary ones on the right. Crown copyright Scottish Government, SEPA, Fugro and Scottish Water, Open Government Licence v3.0.</sub></p>
+
 ## The data, and who made it
 
 - **Buildings, roads, rivers, lochs, woods and land use:** © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the Open Database Licence, through the Overpass API (three public servers, tried in turn).
 - **Ground nobody has mapped:** [ESA WorldCover 2021](https://esa-worldcover.org/), CC BY 4.0. © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium.
 - **Ground height:** the [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) open dataset (Mapzen and contributors), built from SRTM, GMTED2010, ETOPO1, EU-DEM and other public sources. EU-DEM was produced using Copernicus data and information funded by the European Union.
+- **Detailed heights in Scotland:** the [Scottish public sector LiDAR](https://remotesensingdata.gov.scot/) surveys, measured by laser from the air every half metre or metre, where there's been one. Each survey's own Crown copyright credit goes into what you make; they're under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
 
 Every file RBI Terrain makes carries these credits, and so do the site, the app and the mod. Downloads are polite: a clear User-Agent, a pause between requests, retries that back off, and a disk cache so nothing is fetched twice.
 
