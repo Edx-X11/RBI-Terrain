@@ -51,7 +51,7 @@ More in the [guide](https://github.com/Edx-X11/RBI-Terrain/wiki/Command-Line).
 
 ## Next
 
-Exports for Marshintine, caves, and projects for more engines. After that, a Minecraft mod that builds the real Earth as you walk it. See the [roadmap](https://github.com/Edx-X11/RBI-Terrain/wiki/Roadmap).
+Caves, and projects for more engines. After that, a Minecraft mod that builds the real Earth as you walk it. See the [roadmap](https://github.com/Edx-X11/RBI-Terrain/wiki/Roadmap).
 
 ## In Unity (VRChat)
 
