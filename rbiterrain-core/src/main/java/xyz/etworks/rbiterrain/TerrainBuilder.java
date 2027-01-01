@@ -48,7 +48,7 @@ public final class TerrainBuilder {
             log.accept("elevation: zoom " + zoom + ", " + e.tilesUsed() + " tiles");
         }
 
-        List<Feature> features = List.of();
+        List<Feature> features = java.util.Collections.emptyList();
         if (useOsm) {
             features = Osm.fetch(http, box);
             log.accept("OpenStreetMap: " + features.size() + " features");
@@ -88,7 +88,7 @@ public final class TerrainBuilder {
                 LandClass lc = f.kind() == Feature.Kind.WATERWAY ? LandClass.WATER : f.kind() == Feature.Kind.RAIL ? LandClass.RAIL
                         : (isPath(type) ? LandClass.PATH : LandClass.ROAD);
                 byte code = (byte) lc.code;
-                double[] cells = toCells(m, p, List.of(part)).get(0);
+                double[] cells = toCells(m, p, java.util.Collections.singletonList(part)).get(0);
                 Raster.line(cells, Math.max(0.5, width / 2 / m.cell), m.width, m.height, (x, y) -> {
                     int i = y * m.width + x;
                     if (!(lc == LandClass.PATH && m.classes[i] == LandClass.ROAD.code)) m.classes[i] = code;

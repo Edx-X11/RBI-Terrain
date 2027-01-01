@@ -4,6 +4,7 @@ package xyz.etworks.rbiterrain;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.Locale;
 
 /**
@@ -21,12 +22,13 @@ public final class Cli {
     public static void main(String[] args) throws Exception {
         if (args.length == 0 || args[0].equals("--help") || args[0].equals("-h")) { help(); return; }
         switch (args[0]) {
-            case "places" -> {
+            case "places": {
                 for (Places.Place p : Places.all())
                     System.out.printf(Locale.ROOT, "%-12s %-18s %.1f x %.1f km  %s%n", p.id(), p.name(), p.box().widthMetres() / 1000, p.box().heightMetres() / 1000, p.about());
+                break;
             }
-            case "build" -> build(args);
-            default -> { System.err.println("unknown command: " + args[0]); help(); System.exit(2); }
+            case "build": build(args); break;
+            default: { System.err.println("unknown command: " + args[0]); help(); System.exit(2); } break;
         }
     }
 
@@ -37,16 +39,16 @@ public final class Cli {
         boolean offline = false;
         for (int i = 1; i < args.length; i++) {
             switch (args[i]) {
-                case "--place" -> place = args[++i];
-                case "--bbox" -> bbox = args[++i];
-                case "--name" -> name = args[++i];
-                case "--cell" -> cell = Double.parseDouble(args[++i]);
-                case "--max" -> max = Integer.parseInt(args[++i]);
-                case "--out" -> out = args[++i];
-                case "--cache" -> cache = args[++i];
-                case "--web" -> web = Integer.parseInt(args[++i]);
-                case "--offline" -> offline = true;
-                default -> throw new IllegalArgumentException("unknown option " + args[i]);
+                case "--place": place = args[++i]; break;
+                case "--bbox": bbox = args[++i]; break;
+                case "--name": name = args[++i]; break;
+                case "--cell": cell = Double.parseDouble(args[++i]); break;
+                case "--max": max = Integer.parseInt(args[++i]); break;
+                case "--out": out = args[++i]; break;
+                case "--cache": cache = args[++i]; break;
+                case "--web": web = Integer.parseInt(args[++i]); break;
+                case "--offline": offline = true; break;
+                default: throw new IllegalArgumentException("unknown option " + args[i]);
             }
         }
         GeoBox box;
@@ -62,28 +64,28 @@ public final class Cli {
             if (name == null) name = "Area";
         } else throw new IllegalArgumentException("give --place or --bbox");
 
-        Path cacheDir = cache != null ? Path.of(cache) : Path.of(System.getProperty("user.home"), ".cache", "rbi-terrain");
+        Path cacheDir = cache != null ? Paths.get(cache) : Paths.get(System.getProperty("user.home"), ".cache", "rbi-terrain");
         Http http = new Http(cacheDir, !offline, 1100);
         TerrainModel m = new TerrainBuilder(http).cell(cell).maxCells(max).log(System.out::println).build(name, box);
-        Path dir = Path.of(out);
+        Path dir = Paths.get(out);
         Files.createDirectories(dir);
         Exports.writePackage(m, dir.resolve(id + ".rbiterrain"));
         Files.write(dir.resolve(id + "-preview.png"), Exports.previewPng(m, 2048));
-        Files.writeString(dir.resolve(id + "-web.json"), Json.write(Exports.web(m, web)), StandardCharsets.UTF_8);
+        Files.write(dir.resolve(id + "-web.json"), Json.write(Exports.web(m, web)).getBytes(StandardCharsets.UTF_8));
         System.out.printf(Locale.ROOT, "heights %.0f to %.0f m, %d buildings, %d roads/rails/rivers%n", m.min(), m.max(), m.buildings.size(), m.ways.size());
         System.out.println("wrote " + dir.resolve(id + ".rbiterrain"));
         for (String c : m.credits) System.out.println("  " + c);
     }
 
     private static void help() {
-        System.out.println("""
-                RBI Terrain: real places from open map data.
-
-                  rbiterrain places                         the ready-made areas
-                  rbiterrain build --place loch-lomond      build one (writes .rbiterrain, a preview PNG and web JSON)
-                  rbiterrain build --bbox S,W,N,E --name "My place"
-
-                Options: --cell METRES  --max CELLS  --out DIR  --cache DIR  --web SIDE  --offline
-                Data: OpenStreetMap (ODbL) and the Terrain Tiles open dataset; credits are written into every export.""");
+        System.out.println(String.join("\n",
+                "RBI Terrain: real places from open map data.",
+                "",
+                "  rbiterrain places                         the ready-made areas",
+                "  rbiterrain build --place loch-lomond      build one (writes .rbiterrain, a preview PNG and web JSON)",
+                "  rbiterrain build --bbox S,W,N,E --name \"My place\"",
+                "",
+                "Options: --cell METRES  --max CELLS  --out DIR  --cache DIR  --web SIDE  --offline",
+                "Data: OpenStreetMap (ODbL) and the Terrain Tiles open dataset; credits are written into every export."));
     }
 }

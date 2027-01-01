@@ -8,7 +8,24 @@ import java.util.Map;
 public final class Places {
     private Places() {}
 
-    public record Place(String id, String name, GeoBox box, String about) {}
+    public static final class Place {
+        private final String id;
+        private final String name;
+        private final GeoBox box;
+        private final String about;
+
+        public Place(String id, String name, GeoBox box, String about) {
+            this.id = id;
+            this.name = name;
+            this.box = box;
+            this.about = about;
+        }
+
+        public String id() { return id; }
+        public String name() { return name; }
+        public GeoBox box() { return box; }
+        public String about() { return about; }
+    }
 
     private static final Map<String, Place> PLACES = new LinkedHashMap<>();
 

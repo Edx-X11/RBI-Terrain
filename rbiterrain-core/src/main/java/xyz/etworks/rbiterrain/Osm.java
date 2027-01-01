@@ -15,7 +15,7 @@ import java.util.Map;
  * loch with islands keeps its islands.
  */
 public final class Osm {
-    public static final List<String> SERVERS = List.of(
+    public static final List<String> SERVERS = java.util.Arrays.asList(
             "https://overpass-api.de/api/interpreter",
             "https://overpass.kumi.systems/api/interpreter",
             "https://maps.mail.ru/osm/tools/overpass/api/interpreter");
@@ -64,7 +64,7 @@ public final class Osm {
     static List<Feature> fetchOne(Http http, GeoBox box) throws IOException {
         String q = query(box);
         byte[] body = http.post("overpass", Http.key("overpass-v1", q) + ".json", SERVERS,
-                "data=" + URLEncoder.encode(q, StandardCharsets.UTF_8), Osm::problem);
+                "data=" + URLEncoder.encode(q, "UTF-8"), Osm::problem);
         return parse(new String(body, StandardCharsets.UTF_8));
     }
 
@@ -83,13 +83,13 @@ public final class Osm {
     @SuppressWarnings("unchecked")
     public static List<Feature> parse(String json) {
         Map<String, Object> root = (Map<String, Object>) Json.parse(json);
-        List<Object> elements = (List<Object>) root.getOrDefault("elements", List.of());
+        List<Object> elements = (List<Object>) root.getOrDefault("elements", new ArrayList<Object>());
         List<Feature> out = new ArrayList<>();
         for (Object o : elements) {
             Map<String, Object> e = (Map<String, Object>) o;
             Map<String, String> tags = new LinkedHashMap<>();
             Object t = e.get("tags");
-            if (t instanceof Map<?, ?> tm) for (Map.Entry<?, ?> te : tm.entrySet()) tags.put(String.valueOf(te.getKey()), String.valueOf(te.getValue()));
+            if (t instanceof Map) for (Map.Entry<?, ?> te : ((Map<?, ?>) t).entrySet()) tags.put(String.valueOf(te.getKey()), String.valueOf(te.getValue()));
             if (tags.isEmpty()) continue;
             long id = ((Number) e.getOrDefault("id", 0.0)).longValue();
             String type = String.valueOf(e.get("type"));
@@ -100,12 +100,12 @@ public final class Osm {
                 if (line.length < 4) continue;
                 boolean closed = line.length >= 8 && line[0] == line[line.length - 2] && line[1] == line[line.length - 1];
                 boolean area = closed && isArea(kind, tags);
-                out.add(new Feature(id, false, kind, tags, List.of(line), area));
+                out.add(new Feature(id, false, kind, tags, java.util.Collections.singletonList(line), area));
             } else if ("relation".equals(type)) {
                 List<double[]> pieces = new ArrayList<>();
                 Object members = e.get("members");
-                if (members instanceof List<?> ml)
-                    for (Object mo : ml) {
+                if (members instanceof List)
+                    for (Object mo : (List<?>) members) {
                         Map<String, Object> m = (Map<String, Object>) mo;
                         if (!"way".equals(m.get("type"))) continue;
                         double[] c = coords((List<Object>) m.get("geometry"));
@@ -123,7 +123,8 @@ public final class Osm {
         double[] c = new double[geometry.size() * 2];
         int n = 0;
         for (Object g : geometry) {
-            if (!(g instanceof Map<?, ?> p) || p.get("lat") == null) continue;   // nodes outside the box can be null
+            if (!(g instanceof Map) || ((Map<?, ?>) g).get("lat") == null) continue;   // nodes outside the box can be null
+            Map<?, ?> p = (Map<?, ?>) g;
             c[n++] = ((Number) p.get("lat")).doubleValue();
             c[n++] = ((Number) p.get("lon")).doubleValue();
         }

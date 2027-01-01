@@ -9,7 +9,7 @@ import java.util.List;
  * buildings and lines (roads, railways, rivers) in metres from the area's centre (x east, y north).
  */
 public final class TerrainModel {
-    public final String name;
+    public String name;
     public final GeoBox box;
     public final double cell;
     public final int width, height;
@@ -19,9 +19,55 @@ public final class TerrainModel {
     public final List<Way> ways = new ArrayList<>();
     public final List<String> credits = new ArrayList<>();
 
-    public record Building(double[] ring, double heightM, int levels, String type, String name) {}
+    public static final class Building {
+        private final double[] ring;
+        private final double heightM;
+        private final int levels;
+        private final String type;
+        private final String name;
 
-    public record Way(double[] line, String kind, String type, double widthM, String name, boolean bridge, boolean tunnel) {}
+        public Building(double[] ring, double heightM, int levels, String type, String name) {
+            this.ring = ring;
+            this.heightM = heightM;
+            this.levels = levels;
+            this.type = type;
+            this.name = name;
+        }
+
+        public double[] ring() { return ring; }
+        public double heightM() { return heightM; }
+        public int levels() { return levels; }
+        public String type() { return type; }
+        public String name() { return name; }
+    }
+
+    public static final class Way {
+        private final double[] line;
+        private final String kind;
+        private final String type;
+        private final double widthM;
+        private final String name;
+        private final boolean bridge;
+        private final boolean tunnel;
+
+        public Way(double[] line, String kind, String type, double widthM, String name, boolean bridge, boolean tunnel) {
+            this.line = line;
+            this.kind = kind;
+            this.type = type;
+            this.widthM = widthM;
+            this.name = name;
+            this.bridge = bridge;
+            this.tunnel = tunnel;
+        }
+
+        public double[] line() { return line; }
+        public String kind() { return kind; }
+        public String type() { return type; }
+        public double widthM() { return widthM; }
+        public String name() { return name; }
+        public boolean bridge() { return bridge; }
+        public boolean tunnel() { return tunnel; }
+    }
 
     public TerrainModel(String name, GeoBox box, double cell, int width, int height) {
         this.name = name;
