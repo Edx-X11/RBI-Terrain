@@ -1,8 +1,8 @@
 # Changelog
 
-## Not released yet
+## 0.6.0 (2027-01-01)
 
-- **Detailed Scotland:** where the Scottish public sector LiDAR surveys have been, real places with cells of 10 m or less use heights measured by laser every half metre or metre, in place of ones about 30 m apart. The newest survey at each spot is used, and the edges are eased into the ordinary heights. `--no-lidar` turns it off.
+- **Detailed Scotland:** where the Scottish public sector LiDAR surveys have been, real places with cells of 10 m or less use heights measured by laser every half metre or metre, in place of ones about 30 m apart. The newest survey at each spot is used, and the edges are eased into the ordinary heights. `--no-lidar` turns it off. Much of the Central Belt is covered, Alexandria included; many hills, such as Ben Lomond, aren't yet, and new surveys are picked up as they're published.
 
 ## 0.5.0 (2027-01-01)
 

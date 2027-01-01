@@ -61,6 +61,13 @@ Add **RBI Terrain** from the E_DX listing in the VRChat Creator Companion (`http
 **EDX Assets > Terrain > Import Real Place** and pick a `.rbiterrain` file: you get a Unity terrain with the real
 heights, ground cover, a water surface and the buildings. See the [Terrain wiki page](https://github.com/Edx-X11/RBI-Seedgen/wiki/Terrain).
 
+## Scotland, measured by laser
+
+Small places in Scotland (cells of 10 m or less) come out with their real streets, banks and ditches wherever there's been a public LiDAR survey.
+
+<p align="center"><img src="site/static/img/laser.webp" width="900" alt="Alexandria at 1 m, as shaded ground. On the left, laser heights show streets, a dual carriageway and the river bank. On the right, the ordinary heights are almost smooth."></p>
+<p align="center"><sub>Alexandria at 1 m: laser heights on the left, the ordinary ones on the right. Crown copyright Scottish Government, SEPA, Fugro and Scottish Water, Open Government Licence v3.0.</sub></p>
+
 ## The data, and who made it
 
 - **Buildings, roads, rivers, lochs, woods and land use:** © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the Open Database Licence, through the Overpass API (three public servers, tried in turn).
