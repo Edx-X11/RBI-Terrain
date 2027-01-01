@@ -37,7 +37,7 @@ jobs:
           mkdir try && tar -xzf out/*-linux-x64.tar.gz -C try && cd try/rbi-terrain-*
           ./rbi-terrain --version | grep -qx "RBI Terrain ${{ inputs.version }}"
           ./rbi-terrain make --cells 256 --km 1 --seed 1 --out t.rbiterrain
-          for k in minecraft schem godot glb obj stl heights; do ./rbi-terrain export t.rbiterrain --to $k --out o --block 2; done
+          for k in minecraft schem godot glb obj stl heights; do ./rbi-terrain export t.rbiterrain --to $k --out o --block 2 --caves --ores; done
           # the Godot project has to open in Godot itself
           curl -fsSL --retry 4 -o g.zip https://github.com/godotengine/godot/releases/download/4.7-stable/Godot_v4.7-stable_linux.x86_64.zip && unzip -q g.zip
           ./Godot_v4.7-stable_linux.x86_64 --headless --path o/*-godot --import 2>&1 | tee g.txt
@@ -103,8 +103,15 @@ jobs:
           for s in 16 32 128; do d=$((s * 2)); sips -z $d $d site/static/img/icon-256.png --out icon.iconset/icon_${s}x${s}@2x.png >/dev/null; done
           iconutil -c icns icon.iconset -o icon.icns
           # Apple wants the first number to be 1 or more, so the Mac bundle counts from 1.
-          jpackage --type dmg --name "RBI Terrain" --app-version "1.${v#*.}" --vendor "RB Industries (E_DX)" --input in --main-jar rbi-terrain.jar --icon icon.icns \
-            --add-modules java.base,java.desktop,java.prefs,jdk.charsets,jdk.localedata,jdk.accessibility,jdk.crypto.ec --mac-package-identifier xyz.etworks.rbiterrain --dest mac
+          printf 'extension=rbiterrain\nmime-type=application/x-rbiterrain\ndescription=RBI Terrain land\n' > land.properties
+          jpackage --type app-image --name "RBI Terrain" --app-version "1.${v#*.}" --vendor "RB Industries (E_DX)" --input in --main-jar rbi-terrain.jar --icon icon.icns --file-associations land.properties \
+            --add-modules java.base,java.desktop,java.prefs,jdk.charsets,jdk.localedata,jdk.accessibility,jdk.crypto.ec --mac-package-identifier xyz.etworks.rbiterrain --dest app
+          # Links that start with rbiterrain: come here too. Changing the app breaks its seal, so it's sealed again.
+          P="app/RBI Terrain.app/Contents/Info.plist"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes array" -c "Add :CFBundleURLTypes:0 dict" -c "Add :CFBundleURLTypes:0:CFBundleURLName string xyz.etworks.rbiterrain" \
+            -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string rbiterrain" "$P"
+          codesign --force --deep --sign - "app/RBI Terrain.app" && codesign --verify --deep --strict "app/RBI Terrain.app"
+          jpackage --type dmg --app-image "app/RBI Terrain.app" --name "RBI Terrain" --app-version "1.${v#*.}" --dest mac
           mv mac/*.dmg "mac/RBI-Terrain-$v-mac-${{ matrix.arch }}.dmg"
       - name: Open it
         run: |

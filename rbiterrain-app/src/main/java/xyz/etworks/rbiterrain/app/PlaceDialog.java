@@ -34,6 +34,11 @@ final class PlaceDialog {
 
     static Wish show(Studio s) { return new PlaceDialog().open(s); }
 
+    /** Starts at a place somebody chose elsewhere. They still have to press the button. */
+    static Wish show(Studio s, PlaceLink at) { PlaceDialog d = new PlaceDialog(); d.at = at; return d.open(s); }
+
+    private PlaceLink at;
+
     private Wish open(Studio s) {
         studio = s;
         map = new ReliefMap(Studio.cache());
@@ -76,7 +81,7 @@ final class PlaceDialog {
         d[0] = Ui.dialog(s.frame, "Get a real place", all, 1060, 700);
         rows(Gazetteer.all());
         d[0].addWindowListener(new java.awt.event.WindowAdapter() {
-            @Override public void windowOpened(java.awt.event.WindowEvent e) { map.look(56.190, -4.633, 9); search.requestFocusInWindow(); }
+            @Override public void windowOpened(java.awt.event.WindowEvent e) { if (at == null) map.look(56.190, -4.633, 9); else { name.setText(at.name); size.show(at.km); map.look(at.lat, at.lon, at.km); facts(); } search.requestFocusInWindow(); }
         });
         facts();
         d[0].setVisible(true);

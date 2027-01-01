@@ -249,4 +249,34 @@ class GameExportTest {
         assertEquals(img.getRaster().getSample(x, y, 0), (raw[i] & 255) | (raw[i + 1] & 255) << 8);
         assertTrue(new String(Files.readAllBytes(dir.resolve("h/READ ME.txt")), StandardCharsets.UTF_8).contains("Unity"));
     }
+
+    @Test void cavesAreHollowMatchEverywhereAndNeverDrainALoch() throws Exception {
+        TerrainModel m = village();
+        GamePalette g = GamePalette.minecraft();
+        BlockPlan.Options o = new BlockPlan.Options();
+        o.metresPerBlock = 3;
+        o.caves = o.ores = true;
+        BlockPlan p = new BlockPlan(m, o, g);
+        Map<String, String[]> w = load(MinecraftWorld.write(p, g, "caves", dir, f -> {}, () -> false));
+        int hollow = 0, solid = 0, ores = 0;
+        for (int z = 0; z < p.depth; z++)
+            for (int x = 0; x < p.width; x++) {
+                int i = z * p.width + x, top = p.top[i];
+                assertEquals("minecraft:bedrock", at(w, x, -64, z));
+                for (int y = -60; y < top; y++) {
+                    String b = at(w, x, y, z);
+                    if (b.equals("minecraft:air") || b.equals("minecraft:lava")) hollow++; else solid++;
+                    if (b.endsWith("_ore")) ores++;
+                }
+                if (p.water[i] != BlockPlan.DRY) for (int y = top - 4; y <= top; y++) assertFalse("minecraft:air".equals(at(w, x, y, z)));
+            }
+        double part = hollow / (double) (hollow + solid);
+        assertTrue(part > 0.015 && part < 0.2, "hollow: " + part);
+        assertTrue(ores / (double) solid > 0.01 && ores / (double) solid < 0.12, "ores: " + ores / (double) solid);
+        // The same caves come out of a box cut any other way.
+        Blocks b = new Blocks(p, g, "minecraft:air");
+        short[] odd = new short[7 * 9 * 5];
+        b.fill(odd, 37, 11, 50, 7, 9, 5);
+        for (int k = 0; k < odd.length; k++) assertEquals(at(w, 37 + k % 7, 11 + k / 35, 50 + k / 7 % 5), b.names.get(odd[k]).replaceAll("\\[.*", ""));
+    }
 }

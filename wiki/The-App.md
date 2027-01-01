@@ -22,13 +22,22 @@ Type a name, paste coordinates, or paste a link from OpenStreetMap, Google Maps 
 | 8 | Terrace | Cuts steps |
 | 9 | Paint | Changes what covers the ground |
 | 0 | Water | Click a hollow to fill it |
-| T | Stamp | Puts down a whole peak, ridge, volcano, crater, mesa or glen |
+| T | Stamp | Puts down a whole peak, ridge, volcano, crater, mesa or glen, or one of your own |
+| P | Route | Lays a road, a path or a river along the places you click |
+
+### Routes
+
+Click along the way it should go, then press Enter or double-click. Backspace takes back the last point, and Esc starts again. A road is cut through the rises and banked over the dips so it's never steeper than one in eight, and it crosses a loch on a causeway. A river starts from whichever end is higher.
+
+### Your own stamps
+
+In the Stamp tool, press **Copy one from the land**, put the circle round a hill and click. It's kept in `.rbi-terrain/stamps` in your home folder as a picture: black is the ground, white is the top. Send it to a friend, or put any height picture of your own in that folder and it appears in the list the next time you start.
 
 With a tool in hand, the right mouse button turns the view. `[` and `]` change the brush size, `B` switches between smooth and blocks, W A S D moves, and F1 lists the rest.
 
 ## Exporting
 
-**Minecraft world** makes a new world folder and never touches one that's there. Choose your saves folder and it's in the game's list. One metre to a block is life size; land taller than the game allows is squashed unless you turn that off.
+**Minecraft world** makes a new world folder and never touches one that's there. Choose your saves folder and it's in the game's list. One metre to a block is life size; land taller than the game allows is squashed unless you turn that off. **Caves** and **Ores** fill the rock below; turn them off for a flat-out building map.
 
 **Unity and VRChat** saves a `.rbiterrain` for the tool in the E_DX listing. **Godot project** makes a folder for Godot 4. In Godot choose **Import**, pick its `project.godot`, then press play. Hold the right mouse button to look, and use W A S D to fly. It makes the ground solid when it starts, so your own player can walk on it.
 

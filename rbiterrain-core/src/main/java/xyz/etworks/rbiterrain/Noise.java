@@ -24,6 +24,21 @@ public final class Noise {
     }
 
     /** One layer, from about -1 to 1. */
+    public double at(double x, double y, double z) {
+        int iz = (int) Math.floor(z);
+        double f = z - iz, t = f * f * (3 - 2 * f), a = layer(x, y, iz), b = layer(x, y, iz + 1);
+        return a + (b - a) * t;
+    }
+
+    /** One flat slice of the noise in three directions. */
+    private double layer(double x, double y, int z) {
+        int ix = (int) Math.floor(x), iy = (int) Math.floor(y);
+        double fx = x - ix, fy = y - iy, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+        long s = seed * 31 + z * 7919L;
+        double a = random(s, ix, iy), b = random(s, ix + 1, iy), c = random(s, ix, iy + 1), d = random(s, ix + 1, iy + 1);
+        return ((a + (b - a) * sx) * (1 - sy) + (c + (d - c) * sx) * sy) * 2 - 1;
+    }
+
     public double at(double x, double y) {
         int ix = (int) Math.floor(x), iy = (int) Math.floor(y);
         double fx = x - ix, fy = y - iy;

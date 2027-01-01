@@ -116,4 +116,15 @@ class AppTest {
         next.done();
         assertEquals(0L, java.nio.file.Files.list(dir).filter(p -> p.toString().endsWith(".rbiterrain")).count());
     }
+
+    @Test void placeLinksAreReadCarefully() {
+        PlaceLink p = PlaceLink.parse("rbiterrain:56.19,-4.633?km=9&name=Ben%20Lomond");
+        assertEquals(56.19, p.lat, 1e-9);
+        assertEquals(-4.633, p.lon, 1e-9);
+        assertEquals(9, p.km, 1e-9);
+        assertEquals("Ben Lomond", p.name);
+        assertEquals(40, PlaceLink.parse("rbiterrain://1,2?km=99999").km, 1e-9);
+        assertEquals(6, PlaceLink.parse("rbiterrain:1,2?km=NaN&name=%zz").km, 1e-9);
+        for (String bad : new String[] { "rbiterrain:91,0", "rbiterrain:", "https://x/1,2", "rbiterrain:1,2;rm", "places" }) assertNull(PlaceLink.parse(bad));
+    }
 }

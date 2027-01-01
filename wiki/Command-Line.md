@@ -49,6 +49,7 @@ The elevation data is about 25 to 30 m apart in Scotland, so cells finer than th
 | `--block METRES` | The size of a block (default 1). Land too tall for the game is squashed to fit |
 | `--sea METRES` | The height that becomes the game's sea level |
 | `--game FILE.json` | [[Your own blocks|Your-Own-Blocks]] |
+| `--caves`, `--ores` | Caves underground, and ores in the rock |
 | `--no-trees`, `--no-buildings` | Leave them out |
 | `--points N` | The most points along a model's side (default 1024) |
 | `--size N` | Height map size: 257, 513, 1025, 2049 or 4097 |

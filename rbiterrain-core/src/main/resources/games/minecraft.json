@@ -33,8 +33,19 @@
     "wall": ["minecraft:bricks", "minecraft:stone_bricks", "minecraft:white_terracotta", "minecraft:light_gray_terracotta", "minecraft:smooth_sandstone"],
     "window": "minecraft:glass",
     "roof": ["minecraft:deepslate_tiles", "minecraft:dark_oak_planks", "minecraft:polished_andesite"],
-    "storey": "minecraft:oak_planks"
+    "storey": "minecraft:oak_planks",
+    "lava": "minecraft:lava[level=0]"
   },
+  "ores": [
+    {"block": "minecraft:coal_ore", "deep": "minecraft:deepslate_coal_ore", "low": 0, "high": 320, "share": 0.025},
+    {"block": "minecraft:copper_ore", "deep": "minecraft:deepslate_copper_ore", "low": -16, "high": 112, "share": 0.0125},
+    {"block": "minecraft:iron_ore", "deep": "minecraft:deepslate_iron_ore", "low": -64, "high": 320, "share": 0.0175},
+    {"block": "minecraft:gold_ore", "deep": "minecraft:deepslate_gold_ore", "low": -64, "high": 32, "share": 0.0055},
+    {"block": "minecraft:lapis_ore", "deep": "minecraft:deepslate_lapis_ore", "low": -64, "high": 64, "share": 0.0035},
+    {"block": "minecraft:redstone_ore[lit=false]", "deep": "minecraft:deepslate_redstone_ore[lit=false]", "low": -64, "high": 15, "share": 0.011},
+    {"block": "minecraft:diamond_ore", "deep": "minecraft:deepslate_diamond_ore", "low": -64, "high": 16, "share": 0.0035},
+    {"block": "minecraft:emerald_ore", "deep": "minecraft:deepslate_emerald_ore", "low": 120, "high": 320, "share": 0.003}
+  ],
   "trees": [
     {"trunk": "minecraft:spruce_log[axis=y]", "leaves": "minecraft:spruce_leaves[distance=1,persistent=true,waterlogged=false]", "shape": "pine", "low": 6, "high": 11, "share": 0.55},
     {"trunk": "minecraft:oak_log[axis=y]", "leaves": "minecraft:oak_leaves[distance=1,persistent=true,waterlogged=false]", "shape": "round", "low": 4, "high": 6, "share": 0.3},

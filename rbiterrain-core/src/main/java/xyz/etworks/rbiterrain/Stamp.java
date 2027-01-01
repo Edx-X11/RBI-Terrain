@@ -17,7 +17,7 @@ public enum Stamp {
 
     private static int clamp(double v, int n) { return Math.max(0, Math.min(n - 1, (int) Math.floor(v))); }
 
-    private static double step(double a, double b, double x) { double t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+    static double step(double a, double b, double x) { double t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
 
     /**
      * How high it stands at a point, as a part of its full height: x and y are -1 to 1 across it. Always 0 at the edge.
@@ -55,6 +55,12 @@ public enum Stamp {
 
     /** Puts one down. `turn` is in degrees. Lochs stay level and run into anything dug beside them, and ground raised out of one gets a beach. */
     public void put(TerrainModel m, double cx, double cy, double radius, double metres, double turn, long seed) {
+        Noise n = new Noise(seed);
+        lay(m, cx, cy, radius, turn, seed, (x, y) -> shape(x, y, n, seed) * metres);
+    }
+
+    /** Adds a shape to the land: `up` gives metres at -1 to 1 across it. */
+    static void lay(TerrainModel m, double cx, double cy, double radius, double turn, long seed, java.util.function.DoubleBinaryOperator up0) {
         int[] b = bounds(m, cx, cy, radius);
         Noise n = new Noise(seed);
         double c = Math.cos(Math.toRadians(turn)), s = Math.sin(Math.toRadians(turn));
@@ -62,7 +68,7 @@ public enum Stamp {
             int y = b[1] + row;
             for (int x = b[0]; x <= b[2]; x++) {
                 double u = (x + 0.5 - cx) / radius, v = (y + 0.5 - cy) / radius;
-                double up = shape(u * c + v * s, v * c - u * s, n, seed) * metres;
+                double up = up0.applyAsDouble(u * c + v * s, v * c - u * s);
                 if (up == 0) continue;
                 int i = y * m.width + x;
                 if (m.classes[i] == LandClass.WATER.code) {

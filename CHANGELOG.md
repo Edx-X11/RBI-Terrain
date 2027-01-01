@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0 (2027-01-01)
+
+- **Routes:** click along a line to lay a road, a path or a river. Roads are cut and banked so they're never too steep, paths follow the ground, and rivers always run downhill.
+- **Your own stamps:** copy any hill from the land and stamp it elsewhere. Stamps are ordinary height pictures, so you can share them, or drop any black and white height picture into `.rbi-terrain/stamps`.
+- **Caves and ores** in Minecraft worlds: winding tunnels, deep halls with lava, and ways in from the cliffs. Caves keep well clear of lochs.
+- **Links:** `rbiterrain:56.19,-4.633?km=9&name=Ben%20Lomond` opens the Real place window there, for other apps and websites to use.
+- On a Mac, `.rbiterrain` files open with a double-click.
+
 ## 0.3.0 (2027-01-01)
 
 - **Stamps:** click to put down a whole peak, ridge, volcano, crater, mesa or glen, at any size, height and angle. Each comes out a little different.

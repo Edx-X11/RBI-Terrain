@@ -31,6 +31,8 @@ final class ExportDialog {
         BlockPlan.Options blocks = new BlockPlan.Options();
         GamePalette game;
         boolean fit = true;
+
+        Wish() { blocks.caves = blocks.ores = true; }
         int points = 1024, size = 1025;
         double mm = 150, base = 4, tall = 1;
     }
@@ -117,6 +119,10 @@ final class ExportDialog {
                 options.add(new Ui.Slider("Size of a block", 0.25, 50, w.blocks.metresPerBlock, true, v -> String.format(Locale.ROOT, "%.2f m", v), v -> { w.blocks.metresPerBlock = Math.max(0.25, Math.round(v * 4) / 4.0); facts(); }));
                 options.add(new Ui.Slider("Sea level is at", Math.min(-50, Math.floor(low)), Math.max(50, Math.ceil(high)), w.blocks.seaMetres, false, v -> String.format(Locale.ROOT, "%.0f m", v), v -> { w.blocks.seaMetres = Math.round(v); facts(); }));
                 options.add(new Ui.Check("Squash the height if it doesn't fit", w.fit, v -> { w.fit = v; facts(); }));
+                if (w.kind == Kind.WORLD) {
+                    options.add(new Ui.Check("Caves", w.blocks.caves, v -> w.blocks.caves = v));
+                    options.add(new Ui.Check("Ores", w.blocks.ores, v -> w.blocks.ores = v));
+                }
                 options.add(new Ui.Check("Trees and plants", w.blocks.trees, v -> w.blocks.trees = v));
                 if (!m.buildings.isEmpty()) options.add(new Ui.Check("Buildings", w.blocks.buildings, v -> w.blocks.buildings = v));
                 break;

@@ -180,4 +180,37 @@ class SculptTest {
             }
         assertTrue(wet > 100);
     }
+
+    @Test void roadsAreGentleAndRiversRunDownhill() {
+        double[] line = { 15, 20, 60, 80, 110, 60, 140, 130 };
+        for (Route r : Route.values()) {
+            TerrainModel m = made(Generator.Style.HIGHLANDS, 160);
+            float[] was = m.heights.clone();
+            double[] c = Route.curve(line), h = r.profile(m, c);
+            if (r == Route.ROAD) for (int i = 1; i < h.length; i++) assertTrue(Math.abs(h[i] - h[i - 1]) <= m.cell * 0.5 / 8 + 1e-6);
+            if (r == Route.RIVER) {
+                double way = Math.signum(h[h.length - 1] - h[0]);
+                for (int i = 1; i < h.length; i++) assertTrue((h[i] - h[i - 1]) * way >= -1e-9);
+            }
+            r.lay(m, line, 30);
+            int[] b = r.bounds(m, line, 30);
+            for (int y = 0; y < 160; y++) for (int x = 0; x < 160; x++) if (x < b[0] || y < b[1] || x > b[2] || y > b[3]) assertEquals(was[y * 160 + x], m.heightAt(x, y));
+            LandClass on = m.classAt(60, 80);
+            assertEquals(r == Route.ROAD ? LandClass.ROAD : r == Route.PATH ? LandClass.PATH : LandClass.WATER, on);
+        }
+    }
+
+    @Test void copiedLandStampsBackTheSame() throws Exception {
+        TerrainModel m = made(Generator.Style.FLAT, 200);
+        Stamp.PEAK.put(m, 60, 60, 40, 200, 0, 9);
+        double tall = PictureStamp.copy(m, 60, 60, 45, dir.resolve("hill.png"));
+        assertTrue(tall > 80);
+        PictureStamp p = PictureStamp.all(dir).get(0);
+        assertEquals("hill", p.name);
+        p.put(m, 140, 140, 45, tall, 0);
+        for (int y = -30; y <= 30; y += 3) for (int x = -30; x <= 30; x += 3) assertEquals(m.heightAt(60 + x, 60 + y), m.heightAt(140 + x, 140 + y), 3);
+        boolean refused = false;
+        try { PictureStamp.copy(m, 20, 180, 10, dir.resolve("none.png")); } catch (java.io.IOException e) { refused = true; }
+        assertTrue(refused);
+    }
 }

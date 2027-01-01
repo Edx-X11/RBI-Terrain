@@ -139,6 +139,8 @@ public final class Cli {
                 case "--size": size = Integer.parseInt(a[++i]); break;
                 case "--mm": mm = Double.parseDouble(a[++i]); break;
                 case "--taller": tall = Double.parseDouble(a[++i]); break;
+                case "--caves": o.caves = true; break;
+                case "--ores": o.ores = true; break;
                 case "--no-trees": o.trees = false; break;
                 case "--no-buildings": o.buildings = false; break;
                 default:
@@ -181,7 +183,7 @@ public final class Cli {
                 "  rbiterrain make --style highlands --km 4    make up a landscape (also --height --rain --cells --seed --out)",
                 "  rbiterrain export FILE --to KIND --out DIR  minecraft, schem, godot, glb, obj, stl or heights",
                 "",
-                "Export options: --block METRES  --sea METRES  --game FILE.json  --points N  --size N  --mm N  --taller N  --no-trees  --no-buildings",
+                "Export options: --block METRES  --sea METRES  --game FILE.json  --points N  --size N  --mm N  --taller N  --caves  --ores  --no-trees  --no-buildings",
                 "Build options: --cell METRES  --max CELLS  --out DIR  --cache DIR  --web SIDE  --offline",
                 "Data: OpenStreetMap (ODbL) and the Terrain Tiles open dataset; credits are written into every export."));
     }
