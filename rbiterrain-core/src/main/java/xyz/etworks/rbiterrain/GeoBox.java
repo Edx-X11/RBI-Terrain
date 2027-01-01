@@ -37,7 +37,11 @@ public final class GeoBox {
     public static GeoBox parse(String text) {
         String[] p = text.trim().split("\\s*,\\s*");
         if (p.length != 4) throw new IllegalArgumentException("expected south,west,north,east");
-        return new GeoBox(Double.parseDouble(p[0]), Double.parseDouble(p[1]), Double.parseDouble(p[2]), Double.parseDouble(p[3]));
+        try {
+            return new GeoBox(Double.parseDouble(p[0]), Double.parseDouble(p[1]), Double.parseDouble(p[2]), Double.parseDouble(p[3]));
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("expected south,west,north,east in degrees, such as 55.98,-4.60,56.00,-4.56");
+        }
     }
 
     public double centreLat() { return (south + north) / 2; }
