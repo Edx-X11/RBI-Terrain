@@ -2,7 +2,7 @@
 
 <h1 align="center">RBI Terrain</h1>
 
-<p align="center">Shape real places and made-up ones, then take them into Minecraft, Unity, VRChat, Unreal, Godot, Blender or a 3D printer.<br>
+<p align="center">Shape real places and made-up ones, then take them into Minecraft, Unity, VRChat, Unreal, Godot, Roblox, Blender, a web page or a 3D printer.<br>
 <a href="https://github.com/Edx-X11/RBI-Terrain/releases/latest"><b>Download</b></a> · <a href="https://terrain.etworks.xyz/">See Loch Lomond in 3D</a> · <a href="https://github.com/Edx-X11/RBI-Terrain/wiki">Guide</a></p>
 
 <p align="center">
@@ -26,7 +26,9 @@
 | Minecraft: Java Edition 1.21 and newer | A world for your saves folder, with caves and ores, or a `.schem` for WorldEdit |
 | Unity and VRChat | A `.rbiterrain` for the E_DX tool, or height maps |
 | Godot 4 | A whole project: open it, press play and fly about |
-| Unreal, Roblox and others | 16-bit height maps, a colour picture and a mask for each kind of ground |
+| Roblox | A model that builds smooth terrain with one line in Studio |
+| The web | One page with your land in 3D, to send to anyone |
+| Unreal and others | 16-bit height maps, a colour picture and a mask for each kind of ground |
 | Blender and anything 3D | glTF (`.glb`) or OBJ |
 | A 3D printer | A solid STL with a flat base |
 

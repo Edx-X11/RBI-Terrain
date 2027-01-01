@@ -41,6 +41,16 @@ With a tool in hand, the right mouse button turns the view. `[` and `]` change t
 
 **Unity and VRChat** saves a `.rbiterrain` for the tool in the E_DX listing. **Godot project** makes a folder for Godot 4. In Godot choose **Import**, pick its `project.godot`, then press play. Hold the right mouse button to look, and use W A S D to fly. It makes the ground solid when it starts, so your own player can walk on it.
 
+**Roblox** saves a `.rbxmx` model. In Roblox Studio, drag it into your place, open the command bar (**View > Command Bar**) and run:
+
+```lua
+require(workspace["RBI Terrain"]).build()
+```
+
+It writes the ground and water as smooth terrain, without buildings. When it's finished you can delete the model. `workspace.Terrain:Clear()` takes the land away again, along with any other terrain in the place.
+
+**Web page** saves one `.html` file with the land inside it. Drag to turn, scroll or pinch to come closer, hold Shift to slide. It loads nothing from the internet, and the credits are under **About this land**.
+
 **Height maps** makes a folder with a `READ ME.txt` of the exact numbers to type into each engine.
 
 ## If something goes wrong
