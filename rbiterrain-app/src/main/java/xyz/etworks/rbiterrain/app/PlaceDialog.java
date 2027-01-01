@@ -53,7 +53,7 @@ final class PlaceDialog {
         });
         search.addActionListener(e -> { if (Gazetteer.point(search.getText()) == null) online(); });
         int[] sizes = { 512, 1024, 2048 };
-        Ui.Check streets = new Ui.Check("Roads, buildings, woods and lochs", true, v -> w.streets = v);
+        Ui.Check streets = new Ui.Check("Roads, buildings and mapped lochs", true, v -> w.streets = v);
         JPanel under = Ui.stack(10, Ui.stack(5, Ui.words("Name"), name), size, Ui.stack(5, Ui.words("Detail"), new Ui.Choice(new String[] { "Quick", "Good", "Finest" }, 1, i -> { w.cells = sizes[i]; facts(); })), streets, facts);
         JPanel left = new JPanel(new BorderLayout(0, Theme.px(10)));
         left.setOpaque(false);
@@ -64,7 +64,7 @@ final class PlaceDialog {
         side.setPreferredSize(new Dimension(Theme.px(340), 0));
         JPanel foot = new JPanel(new BorderLayout());
         foot.setOpaque(false);
-        Ui.Words credit = Ui.quiet("Heights: Terrain Tiles. Everything else: © OpenStreetMap contributors.");
+        Ui.Words credit = Ui.quiet("Heights: Terrain Tiles. Map: © OpenStreetMap contributors. Ground: ESA WorldCover.");
         foot.add(Ui.pad(credit, 7, 8, 0, 8));
         JPanel go = Ui.row(8, new Ui.Button("Cancel", null, Ui.Look.QUIET, () -> d[0].dispose()), new Ui.Button("Get this place", null, Ui.Look.MAIN, () -> {
             w.name = name.getText().trim().isEmpty() ? "My place" : name.getText().trim();

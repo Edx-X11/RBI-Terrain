@@ -550,21 +550,16 @@ final class Studio {
         PlaceDialog.Wish w = at == null ? PlaceDialog.show(this) : PlaceDialog.show(this, at);
         if (w == null) return;
         work("Getting " + w.name, true, stop -> {
-            TerrainModel m = new TerrainBuilder(new Http(cache(), true, 1100)).maxCells(w.cells).osm(w.streets).log(t -> {
+            TerrainModel m = new TerrainBuilder(new Http(cache(), true, 1100)).maxCells(w.cells).osm(w.streets).satellite(true).log(t -> {
                 if (stop.get()) throw new IllegalStateException("stopped");
                 SwingUtilities.invokeLater(() -> { if (view.busy != null) view.work(tidy(t), -1); });
             }).build(w.name, w.box);
             if (stop.get()) return;
-            // Without OpenStreetMap there's nothing to say what covers the ground, so go by its height and slope.
-            if (!w.streets) {
-                for (int i = 0; i < m.heights.length; i++) if (m.heights[i] <= 0) { m.heights[i] = 0; m.classes[i] = (byte) LandClass.WATER.code; }
-                Generator.paint(m, style(m), m.max() - m.min(), 7);
-            }
             start(m, null, true);
         });
     }
 
-    private static String tidy(String t) { return t.startsWith("elevation") ? "Heights" + t.substring(9) : t; }
+    private static String tidy(String t) { return t.startsWith("elevation") ? "Heights" + t.substring(9) : t.startsWith("ground cover") ? "Ground cover" : t; }
 
     // ------------------------------------------------------------ files
 

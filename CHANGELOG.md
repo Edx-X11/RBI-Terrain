@@ -5,6 +5,7 @@
 - **Routes:** click along a line to lay a road, a path or a river. Roads are cut and banked so they're never too steep, paths follow the ground, and rivers always run downhill.
 - **Your own stamps:** copy any hill from the land and stamp it elsewhere. Stamps are ordinary height pictures, so you can share them, or drop any black and white height picture into `.rbi-terrain/stamps`.
 - **Caves and ores** in Minecraft worlds: winding tunnels, deep halls with lava, and ways in from the cliffs. Caves keep well clear of lochs.
+- **Satellite ground cover:** where OpenStreetMap is blank, real places now get their woods, fields, bare rock, sand and snow from ESA WorldCover. It works with the map turned off too.
 - **Links:** `rbiterrain:56.19,-4.633?km=9&name=Ben%20Lomond` opens the Real place window there, for other apps and websites to use.
 - On a Mac, `.rbiterrain` files open with a double-click.
 

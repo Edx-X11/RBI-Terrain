@@ -14,7 +14,7 @@ public final class TerrainBuilder {
     private final Http http;
     private double cell;
     private int maxCells = 2048;
-    private boolean useOsm = true, useElevation = true;
+    private boolean useOsm = true, useElevation = true, useCover = false, usedCover;
     private Consumer<String> log = s -> {};
 
     public TerrainBuilder(Http http) { this.http = http; }
@@ -23,6 +23,8 @@ public final class TerrainBuilder {
     public TerrainBuilder maxCells(int n) { this.maxCells = n; return this; }
     public TerrainBuilder osm(boolean on) { this.useOsm = on; return this; }
     public TerrainBuilder elevation(boolean on) { this.useElevation = on; return this; }
+    /** Whether to cover what OpenStreetMap doesn't with what satellites see. */
+    public TerrainBuilder satellite(boolean on) { this.useCover = on; return this; }
     public TerrainBuilder log(Consumer<String> l) { this.log = l; return this; }
 
     /** The cell size used for an area: as asked, or the finest that keeps the grid within maxCells a side (1 m at best). */
@@ -54,14 +56,23 @@ public final class TerrainBuilder {
         if (useOsm) {
             features = Osm.fetch(http, box, log);
             log.accept("OpenStreetMap: " + features.size() + " features");
-            draw(m, p, features);
+            draw(m, p, features, x -> seen(x, p));
+        } else {
+            Arrays.fill(m.classes, UNMAPPED);
+            seen(m, p);
+            // Nothing but the heights to go by for anything left: at or below the sea is sea.
+            for (int i = 0; i < m.classes.length; i++) if (useElevation && m.classes[i] == UNMAPPED && m.heights[i] <= 0) { m.heights[i] = 0; m.classes[i] = (byte) LandClass.WATER.code; }
+            wild(m);
         }
         m.credits.addAll(Credits.forSources(useElevation, useOsm));
+        if (usedCover) m.credits.add(m.credits.size() - 1, Credits.WORLDCOVER);
         return m;
     }
 
     /** Draws OpenStreetMap features into the model (public so tests and other front ends can feed their own). */
-    public static void draw(TerrainModel m, LocalProjection p, List<Feature> features) {
+    public static void draw(TerrainModel m, LocalProjection p, List<Feature> features) { draw(m, p, features, x -> { }); }
+
+    private static void draw(TerrainModel m, LocalProjection p, List<Feature> features, Consumer<TerrainModel> unmapped) {
         sea(m, p, features);
         for (int i = 0; i < m.classes.length; i++) if (m.classes[i] == LandClass.GRASS.code) m.classes[i] = UNMAPPED;
         // Land cover areas, lowest layer first.
@@ -101,6 +112,7 @@ public final class TerrainBuilder {
             }
         }
 
+        unmapped.accept(m);
         wild(m);
 
         // Buildings: footprints into the grid, and kept as shapes with a height.
@@ -129,6 +141,77 @@ public final class TerrainBuilder {
                 return LINES[i - 1][which] * (1 - t) + LINES[i][which] * t;
             }
         return 0;
+    }
+
+    /** Covers unmapped ground with what satellites see there. Without an answer it's left for {@link #wild}. */
+    private void seen(TerrainModel m, LocalProjection p) {
+        if (!useCover) return;
+        int left = 0;
+        for (byte b : m.classes) if (b == UNMAPPED) left++;
+        if (left == 0) return;
+        log.accept("ground cover: looking");
+        CoverMap map = new CoverMap(http, m.cell);
+        byte[] found = new byte[m.classes.length];
+        try {
+            for (int r = 0; r < m.height; r++)
+                for (int c = 0; c < m.width; c++) {
+                    int i = r * m.width + c;
+                    if (m.classes[i] == UNMAPPED) found[i] = (byte) map.at(p.lat(m.y(r)), p.lon(m.x(c)));
+                }
+        } catch (IOException e) {
+            log.accept("ground cover: no answer (" + e.getMessage() + "), so going by height and slope");
+            return;
+        }
+        double warm = Math.abs(m.box.centreLat());
+        boolean[] wet = new boolean[found.length];
+        for (int i = 0; i < found.length; i++) {
+            if (m.classes[i] != UNMAPPED) continue;
+            LandClass c = null;
+            switch (found[i] & 255) {
+                case CoverMap.TREES: case CoverMap.MANGROVES: c = LandClass.WOOD; break;
+                case CoverMap.SHRUBS: c = LandClass.HEATH; break;
+                case CoverMap.CROPS: c = LandClass.FARMLAND; break;
+                case CoverMap.BUILT: c = LandClass.RESIDENTIAL; break;
+                case CoverMap.SNOW: c = LandClass.SNOW; break;
+                case CoverMap.WETLAND: c = LandClass.WETLAND; break;
+                case CoverMap.BARE: {
+                    int x = i % m.width, y = i / m.width;
+                    double gx = (m.heightAt(Math.min(m.width - 1, x + 1), y) - m.heightAt(Math.max(0, x - 1), y)) / (2 * m.cell), gy = (m.heightAt(x, Math.min(m.height - 1, y + 1)) - m.heightAt(x, Math.max(0, y - 1))) / (2 * m.cell);
+                    // Bare ground is sand in the dry middle of the world and along shores, and rock nearly everywhere else.
+                    c = Math.hypot(gx, gy) < 0.45 && (warm < 38 || m.heights[i] < 4) ? LandClass.SAND : LandClass.ROCK;
+                    break;
+                }
+                // OpenStreetMap knows its lochs better than this, so it's only asked when there's no map at all.
+                case CoverMap.WATER: if (!useOsm) { c = LandClass.WATER; wet[i] = true; } break;
+                default:   // grass and moss: the height says whether that's a field or a moor
+            }
+            if (c != null) m.classes[i] = (byte) c.code;
+        }
+        level(m, wet);
+        usedCover = true;
+        log.accept("ground cover: " + map.piecesUsed() + " pieces from ESA WorldCover");
+    }
+
+    /** Lays each separate piece of water flat, low against its shore. */
+    private static void level(TerrainModel m, boolean[] wet) {
+        int[] queue = new int[wet.length];
+        for (int s = 0; s < wet.length; s++) {
+            if (!wet[s]) continue;
+            int head = 0, tail = 0;
+            queue[tail++] = s;
+            wet[s] = false;
+            while (head < tail) {
+                int i = queue[head++], x = i % m.width, y = i / m.width;
+                if (x > 0 && wet[i - 1]) { wet[i - 1] = false; queue[tail++] = i - 1; }
+                if (x < m.width - 1 && wet[i + 1]) { wet[i + 1] = false; queue[tail++] = i + 1; }
+                if (y > 0 && wet[i - m.width]) { wet[i - m.width] = false; queue[tail++] = i - m.width; }
+                if (y < m.height - 1 && wet[i + m.width]) { wet[i + m.width] = false; queue[tail++] = i + m.width; }
+            }
+            float[] h = new float[tail];
+            for (int k = 0; k < tail; k++) h[k] = m.heights[queue[k]];
+            Arrays.sort(h);
+            for (int k = 0; k < tail; k++) m.heights[queue[k]] = h[tail / 10];
+        }
     }
 
     /** Covers unmapped ground by its height and slope: grass low down, heather and bare rock up high, snow above that. */

@@ -20,6 +20,8 @@ rbi-terrain build --bbox SOUTH,WEST,NORTH,EAST --name "My place"
 | `--out DIR` | Where the files go (default `out`) |
 | `--cache DIR` | The download cache (default `~/.cache/rbi-terrain`) |
 | `--web SIDE` | The web preview's resolution (default 512) |
+| `--no-osm` | Leave out OpenStreetMap: heights and satellite cover only |
+| `--no-satellite` | Leave out ESA WorldCover |
 | `--offline` | Use only the cache; fail clearly if something's missing |
 
 It writes `ID.rbiterrain`, `ID-preview.png` and `ID-web.json`.
