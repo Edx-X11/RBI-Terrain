@@ -125,4 +125,18 @@ class SculptTest {
         assertEquals("Main Street", r.ways.get(0).name());
         assertEquals(m.credits, r.credits);
     }
+
+    @Test void theSeaIsOnTheRightOfTheCoast() {
+        GeoBox box = GeoBox.around(56, -5, 1000, 1000);
+        TerrainModel m = new TerrainModel("Coast", box, 10, 100, 100);
+        for (int i = 0; i < m.heights.length; i++) m.heights[i] = i % 100 < 50 ? 30 : -8;   // high ground in the west
+        // Going north along the middle puts the sea in the east.
+        Feature coast = new Feature(1, false, Feature.Kind.LAND, java.util.Collections.singletonMap("natural", "coastline"),
+                java.util.Collections.singletonList(new double[] { box.south() - 0.001, -5, box.north() + 0.001, -5 }), false);
+        TerrainBuilder.draw(m, LocalProjection.centredOn(box), java.util.Collections.singletonList(coast));
+        assertEquals(LandClass.WATER, m.classAt(80, 50));
+        assertEquals(0f, m.heightAt(80, 50));
+        assertEquals(LandClass.GRASS, m.classAt(20, 50));
+        assertEquals(30f, m.heightAt(20, 50));
+    }
 }

@@ -67,9 +67,21 @@ public final class BlockPlan {
         floorY = new short[m.buildings.size()];
         Arrays.fill(building, -1);
         int[] cut = new int[depth];
-        double k = o.metresPerBlock / m.cell;
-        Parallel.rows(depth, z -> {
-            for (int x = 0; x < width; x++) {
+        shape(0, 0, width - 1, depth - 1, cut);
+        int sum = 0;
+        for (int c : cut) sum += c;
+        clipped = sum;
+        carveWater();
+        if (o.buildings) placeBuildings();
+    }
+
+    /** Takes the heights and cover of some columns from the land again. */
+    private void shape(int x0, int z0, int x1, int z1, int[] cut) {
+        TerrainModel m = model;
+        double k = options.metresPerBlock / m.cell;
+        Parallel.rows(z1 - z0 + 1, row -> {
+            int z = z0 + row;
+            for (int x = x0; x <= x1; x++) {
                 double c = (x + 0.5) * k, r = (z + 0.5) * k;
                 int ci = Math.min(m.width - 1, (int) c), ri = Math.min(m.height - 1, (int) r), i = z * width + x;
                 LandClass lc = m.classAt(ci, ri);
@@ -82,11 +94,18 @@ public final class BlockPlan {
                 water[i] = lc == LandClass.WATER ? (short) y : DRY;
             }
         });
-        int sum = 0;
-        for (int c : cut) sum += c;
-        clipped = sum;
-        carveWater();
-        if (o.buildings) placeBuildings();
+    }
+
+    /**
+     * Follows a change to the land's cells inside x0, y0, x1, y1 while it's being made. Water depths and buildings
+     * there wait for a new plan. Gives the columns it changed the same way.
+     */
+    public int[] follow(int x0, int y0, int x1, int y1) {
+        double k = model.cell / options.metresPerBlock;
+        int[] b = { Math.max(0, (int) ((x0 - 1) * k)), Math.max(0, (int) ((y0 - 1) * k)), Math.min(width - 1, (int) ((x1 + 2) * k)), Math.min(depth - 1, (int) ((y1 + 2) * k)) };
+        shape(b[0], b[1], b[2], b[3], new int[depth]);
+        for (int z = b[1]; z <= b[3]; z++) for (int x = b[0]; x <= b[2]; x++) building[z * width + x] = -1;
+        return b;
     }
 
     public BlockPlan(TerrainModel m, Options o, GamePalette g) { this(m, o, g.minY, g.maxY, g.seaY); }

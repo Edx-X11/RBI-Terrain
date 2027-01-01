@@ -67,6 +67,17 @@ public final class Elevation {
         return t;
     }
 
+    /** One whole tile of heights, tried once, for drawing a map. */
+    public static float[] tile(Http http, int z, int x, int y) throws IOException {
+        String[] urls = new String[TEMPLATES.size()];
+        for (int i = 0; i < urls.length; i++) urls[i] = String.format(TEMPLATES.get(i), z, x, y);
+        try {
+            return decode(http.getOnce("terrarium", key(z, x, y), java.util.Arrays.asList(urls)));
+        } catch (Http.NotFound e) {
+            return new float[256 * 256];
+        }
+    }
+
     public static String key(int z, int x, int y) { return z + "-" + x + "-" + y + ".png"; }
 
     /** Decodes a terrarium PNG into 256 x 256 heights. */

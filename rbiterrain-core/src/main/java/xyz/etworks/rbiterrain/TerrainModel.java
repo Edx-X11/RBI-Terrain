@@ -79,6 +79,17 @@ public final class TerrainModel {
         this.classes = new byte[width * height];
     }
 
+    /** The same land again, safe to work on while this one changes. */
+    public TerrainModel copy() {
+        TerrainModel o = new TerrainModel(name, box, cell, width, height);
+        System.arraycopy(heights, 0, o.heights, 0, heights.length);
+        System.arraycopy(classes, 0, o.classes, 0, classes.length);
+        o.buildings.addAll(buildings);
+        o.ways.addAll(ways);
+        o.credits.addAll(credits);
+        return o;
+    }
+
     public float heightAt(int col, int row) { return heights[row * width + col]; }
     public LandClass classAt(int col, int row) { return LandClass.of(classes[row * width + col]); }
 

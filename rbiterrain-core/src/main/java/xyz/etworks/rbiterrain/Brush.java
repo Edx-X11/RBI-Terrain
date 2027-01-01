@@ -53,13 +53,13 @@ public final class Brush {
         int w = m.width, d = m.height;
         float[] h = m.heights;
         // A touch moves the ground in proportion to the brush, so a big brush makes hills and a small one makes mounds.
-        float push = (float) (s.strength * s.radius * m.cell * 0.035);
+        float push = (float) (s.strength * s.radius * m.cell * 0.05);
         switch (s.tool) {
             case ERODE:
-                Erosion.rain(h, w, d, m.cell, null, (int) Math.min(6000, 60 + s.radius * s.radius * 0.35 * s.strength), 0.5, cx, cy, s.radius, s.seed, null, null);
+                Erosion.rain(h, w, d, m.cell, m.classes, (int) Math.min(6000, 60 + s.radius * s.radius * 0.35 * s.strength), 0.5, cx, cy, s.radius, s.seed, null, null);
                 return;
             case SCREE:
-                Erosion.scree(h, w, d, m.cell, null, 46 - 18 * s.strength, 3, cx, cy, s.radius);
+                Erosion.scree(h, w, d, m.cell, m.classes, 46 - 18 * s.strength, 3, cx, cy, s.radius);
                 return;
             default:
         }
@@ -76,6 +76,11 @@ public final class Brush {
                 if (dist >= 1) continue;
                 float k = (float) falloff(dist, s.softness);
                 int i = y * w + x;
+                // Water stays level. Raising the bed of a loch brings up a beach.
+                if (s.tool != Tool.PAINT && m.classes[i] == LandClass.WATER.code) {
+                    if (s.tool != Tool.RAISE) continue;
+                    m.classes[i] = (byte) LandClass.SAND.code;
+                }
                 switch (s.tool) {
                     case RAISE: h[i] += push * k; break;
                     case LOWER: h[i] -= push * k; break;

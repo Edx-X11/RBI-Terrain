@@ -48,12 +48,15 @@ public final class Osm {
      * Everything in the box. Big areas are asked for in pieces (each cached on its own) and joined back up; a
      * feature that crosses pieces comes back whole in each and is kept once.
      */
-    public static List<Feature> fetch(Http http, GeoBox box) throws IOException {
+    public static List<Feature> fetch(Http http, GeoBox box) throws IOException { return fetch(http, box, t -> {}); }
+
+    public static List<Feature> fetch(Http http, GeoBox box, java.util.function.Consumer<String> log) throws IOException {
         int nx = Math.max(1, (int) Math.ceil(box.widthMetres() / PIECE_METRES));
         int ny = Math.max(1, (int) Math.ceil(box.heightMetres() / PIECE_METRES));
         java.util.Map<String, Feature> seen = new LinkedHashMap<>();
         for (int j = 0; j < ny; j++)
             for (int i = 0; i < nx; i++) {
+                if (nx * ny > 1) log.accept("OpenStreetMap: piece " + (j * nx + i + 1) + " of " + nx * ny);
                 GeoBox piece = new GeoBox(box.south() + (box.north() - box.south()) * j / ny, box.west() + (box.east() - box.west()) * i / nx,
                         box.south() + (box.north() - box.south()) * (j + 1) / ny, box.west() + (box.east() - box.west()) * (i + 1) / nx);
                 for (Feature f : fetchOne(http, piece)) seen.putIfAbsent((f.relation() ? "r" : "w") + f.id(), f);

@@ -42,15 +42,17 @@ public final class TerrainBuilder {
             // Tiles a little finer than the cells, but no finer than the data really is (about 25-30 m here).
             int zoom = Math.min(14, Tiles.zoomFor(box.centreLat(), c, Elevation.MAX_ZOOM));
             Elevation e = new Elevation(http, zoom);
-            for (int r = 0; r < h; r++)
+            for (int r = 0; r < h; r++) {
+                if (r % Math.max(1, h / 20) == 0) log.accept("elevation: " + r * 100 / h + "%");
                 for (int col = 0; col < w; col++)
                     m.heights[r * w + col] = (float) e.at(p.lat(m.y(r)), p.lon(m.x(col)));
+            }
             log.accept("elevation: zoom " + zoom + ", " + e.tilesUsed() + " tiles");
         }
 
         List<Feature> features = java.util.Collections.emptyList();
         if (useOsm) {
-            features = Osm.fetch(http, box);
+            features = Osm.fetch(http, box, log);
             log.accept("OpenStreetMap: " + features.size() + " features");
             draw(m, p, features);
         }
@@ -60,6 +62,7 @@ public final class TerrainBuilder {
 
     /** Draws OpenStreetMap features into the model (public so tests and other front ends can feed their own). */
     public static void draw(TerrainModel m, LocalProjection p, List<Feature> features) {
+        sea(m, p, features);
         // Land cover areas, lowest layer first.
         List<Feature> areas = new ArrayList<>();
         for (Feature f : features) if (f.area() && (f.kind() == Feature.Kind.LAND || f.kind() == Feature.Kind.WATER)) areas.add(f);
@@ -107,6 +110,44 @@ public final class TerrainBuilder {
             byte code = (byte) LandClass.BUILDING.code;
             Raster.fill(toCells(m, p, f.parts()), m.width, m.height, (x, y) -> { m.classes[y * m.width + x] = code; return 0; });
         }
+    }
+
+    /**
+     * Fills in the sea. OpenStreetMap draws only its edge, with the water always on the right of the line, so this
+     * starts just to the right of every piece of coast and spreads until it meets a coast or rising ground.
+     */
+    private static void sea(TerrainModel m, LocalProjection p, List<Feature> features) {
+        int w = m.width, h = m.height;
+        boolean[] wall = new boolean[w * h], wet = new boolean[w * h];
+        List<double[]> coasts = new ArrayList<>();
+        for (Feature f : features) if ("coastline".equals(f.tag("natural"))) coasts.addAll(toCells(m, p, f.parts()));
+        if (coasts.isEmpty()) return;
+        for (double[] c : coasts) Raster.line(c, 0.75, w, h, (x, y) -> { wall[y * w + x] = true; return 0; });
+        int[] queue = new int[w * h];
+        int head = 0, tail = 0;
+        for (double[] c : coasts)
+            for (int i = 0; i + 3 < c.length; i += 2) {
+                double dx = c[i + 2] - c[i], dy = c[i + 3] - c[i + 1], len = Math.hypot(dx, dy);
+                for (double t = 0.5; t < len; t++) {
+                    // Rows count downwards, so right of the way we're going is (-dy, dx).
+                    int x = (int) Math.floor(c[i] + dx / len * t - dy / len * 2.2), y = (int) Math.floor(c[i + 1] + dy / len * t + dx / len * 2.2);
+                    if (x < 0 || y < 0 || x >= w || y >= h) continue;
+                    int k = y * w + x;
+                    if (!wall[k] && !wet[k] && m.heights[k] < 6) { wet[k] = true; queue[tail++] = k; }
+                }
+            }
+        while (head < tail) {
+            int k = queue[head++], x = k % w, y = k / w;
+            for (int q = 0; q < 4; q++) {
+                int nx = x + (q == 0 ? 1 : q == 1 ? -1 : 0), ny = y + (q == 2 ? 1 : q == 3 ? -1 : 0);
+                if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+                int j = ny * w + nx;
+                if (!wall[j] && !wet[j] && m.heights[j] < 6) { wet[j] = true; queue[tail++] = j; }
+            }
+        }
+        for (int i = 0; i < tail; i++) { m.heights[queue[i]] = 0; m.classes[queue[i]] = (byte) LandClass.WATER.code; }
+        // The seabed's own heights dip under the coast: keep the shore just above the water.
+        for (int i = 0; i < wall.length; i++) if (wall[i] && m.heights[i] < 0.5f) m.heights[i] = 0.5f;
     }
 
     private static LandClass landOf(Feature f) {

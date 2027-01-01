@@ -12,13 +12,15 @@ import java.util.function.DoubleConsumer;
 public final class Erosion {
     private Erosion() {}
 
+    private static boolean still(byte[] cover, int i) { return cover != null && cover[i] == LandClass.WATER.code; }
+
     private static final int LIFE = 48, REACH = 3;
 
     /**
-     * Lets `drops` raindrops fall within `radius` cells of a point (or anywhere, if radius is 0 or less). `keep`
-     * is a mask that holds ground still where it's true (lochs, roads), or null.
+     * Lets `drops` raindrops fall within `radius` cells of a point (or anywhere, if radius is 0 or less). `cover` is
+     * what's on the ground (water stays as it is), or null.
      */
-    public static void rain(float[] h, int w, int d, double cell, boolean[] keep, int drops, double strength, double cx, double cy, double radius,
+    public static void rain(float[] h, int w, int d, double cell, byte[] cover, int drops, double strength, double cx, double cy, double radius,
                             long seed, DoubleConsumer progress, BooleanSupplier stop) {
         SplittableRandom rnd = new SplittableRandom(seed);
         // How much each cell around a drop gives when it digs: more in the middle.
@@ -70,7 +72,7 @@ public final class Erosion {
                 if (soil > carry || fall > 0) {
                     double drop = fall > 0 ? Math.min(fall, soil) : (soil - carry) * 0.3;
                     soil -= drop;
-                    if (keep == null || !keep[i]) {
+                    if (!still(cover, i)) {
                         float m = (float) (drop * cell * strength);
                         h[i] += (float) (m * (1 - fx) * (1 - fy));
                         h[i + 1] += (float) (m * fx * (1 - fy));
@@ -88,7 +90,7 @@ public final class Erosion {
                             int tx = ix + x;
                             if (tx < 0 || tx >= w) continue;
                             int t = ty * w + tx;
-                            if (keep == null || !keep[t]) h[t] -= m * brush[(y + REACH) * side + x + REACH];
+                            if (!still(cover, t)) h[t] -= m * brush[(y + REACH) * side + x + REACH];
                         }
                     }
                 }
@@ -101,7 +103,7 @@ public final class Erosion {
 
     /** Slopes steeper than `degrees` slump until they can stand, over `rounds` passes: everywhere, or starting from the
      *  cells inside a circle if `radius` is more than 0. Ground can slide one cell past the circle. */
-    public static void scree(float[] h, int w, int d, double cell, boolean[] keep, double degrees, int rounds, double cx, double cy, double radius) {
+    public static void scree(float[] h, int w, int d, double cell, byte[] cover, double degrees, int rounds, double cx, double cy, double radius) {
         int x0 = 1, y0 = 1, x1 = w - 2, y1 = d - 2;
         if (radius > 0) {
             x0 = Math.max(x0, (int) Math.floor(cx - radius));
@@ -115,14 +117,14 @@ public final class Erosion {
             for (int y = y0; y <= y1; y++)
                 for (int x = x0; x <= x1; x++) {
                     int i = y * w + x;
-                    if (keep != null && keep[i]) continue;
+                    if (still(cover, i)) continue;
                     if (radius > 0 && Math.hypot(x + 0.5 - cx, y + 0.5 - cy) >= radius) continue;
                     int to = -1;
                     float worst = stand;
                     for (int k = 0; k < 4; k++) {
                         int j = i + ox[k] + oy[k] * w;
                         float diff = h[i] - h[j];
-                        if (diff > worst && (keep == null || !keep[j])) { worst = diff; to = j; }
+                        if (diff > worst && !still(cover, j)) { worst = diff; to = j; }
                     }
                     if (to >= 0) {
                         float move = (worst - stand) * 0.5f;

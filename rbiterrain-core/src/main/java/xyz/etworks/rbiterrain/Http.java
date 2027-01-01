@@ -59,6 +59,33 @@ public final class Http {
         return fetch(kind, key, urls, null, null);
     }
 
+    /** The same, but one quick try at each mirror: for a map on the screen, where waiting is worse than a gap. */
+    public byte[] getOnce(String kind, String key, List<String> urls) throws IOException {
+        Path file = cache.resolve(kind).resolve(key);
+        if (Files.isRegularFile(file)) return Files.readAllBytes(file);
+        if (!online) throw new IOException("not in the cache and downloads are off: " + kind + "/" + key);
+        IOException last = null;
+        for (String url : urls)
+            try {
+                Answer r = ask(url, null);
+                if (r.status == 404) throw new NotFound(url);
+                if (r.status == 200) { keep(file, r.body); return r.body; }
+                last = new IOException(url + " answered " + r.status);
+            } catch (NotFound e) {
+                throw e;
+            } catch (IOException e) {
+                last = e;
+            }
+        throw last != null ? last : new IOException("no URL to fetch");
+    }
+
+    private static void keep(Path file, byte[] body) throws IOException {
+        Files.createDirectories(file.getParent());
+        Path tmp = Files.createTempFile(file.getParent(), "get", ".part");
+        Files.write(tmp, body);
+        Files.move(tmp, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+    }
+
     /**
      * POSTs a form body (Overpass queries) to the first mirror that gives a good answer; cached the same way. `check`
      * returns why an answer is no good (a busy server's error page arrives as 200 too), or null if it's fine; bad
@@ -76,6 +103,8 @@ public final class Http {
         // Every mirror, then all of them again after a rest: public Overpass servers are often busy for a few
         // minutes at a time (504 from all of them at once), and a long build shouldn't fail on one bad patch.
         for (int round = 0; round < ROUNDS; round++) {
+          // No server's name can be found: there's no internet, and waiting won't help.
+          if (round > 0 && lastError instanceof java.net.UnknownHostException) throw new IOException("there's no internet connection", lastError);
           if (round > 0) sleep(ROUND_REST_MS << (round - 1));
           for (String url : urls) {
             for (int attempt = 0; attempt < 3; attempt++) {
@@ -89,10 +118,7 @@ public final class Http {
                         continue;
                     }
                     if (r.status == 200) {
-                        Files.createDirectories(file.getParent());
-                        Path tmp = file.resolveSibling(file.getFileName() + ".part");
-                        Files.write(tmp, r.body);
-                        Files.move(tmp, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                        keep(file, r.body);
                         return r.body;
                     }
                     if (r.status == 404) throw new NotFound(url);

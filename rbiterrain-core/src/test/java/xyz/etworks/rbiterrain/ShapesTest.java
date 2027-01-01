@@ -13,13 +13,13 @@ class ShapesTest {
         double[] outer = { 2, 2, 12, 2, 12, 12, 2, 12, 2, 2 };   // 10 x 10 cells
         double[] hole = { 5, 5, 9, 5, 9, 9, 5, 9, 5, 5 };         // 4 x 4
         AtomicInteger n = new AtomicInteger();
-        Raster.fill(List.of(outer), 20, 20, (x, y) -> { n.incrementAndGet(); return 0; });
+        Raster.fill(java.util.Arrays.asList(outer), 20, 20, (x, y) -> { n.incrementAndGet(); return 0; });
         assertEquals(100, n.get());
         n.set(0);
-        Raster.fill(List.of(outer, hole), 20, 20, (x, y) -> { n.incrementAndGet(); return 0; });
+        Raster.fill(java.util.Arrays.asList(outer, hole), 20, 20, (x, y) -> { n.incrementAndGet(); return 0; });
         assertEquals(84, n.get(), "an island in a loch stays land");
         n.set(0);
-        Raster.fill(List.of(new double[] { -5, -5, 30, -5, 30, 30, -5, 30, -5, -5 }), 20, 20, (x, y) -> { n.incrementAndGet(); return 0; });
+        Raster.fill(java.util.Arrays.asList(new double[] { -5, -5, 30, -5, 30, 30, -5, 30, -5, -5 }), 20, 20, (x, y) -> { n.incrementAndGet(); return 0; });
         assertEquals(400, n.get(), "clipped to the grid");
     }
 
@@ -33,7 +33,7 @@ class ShapesTest {
     @Test
     void ringsJoin() {
         double[] a = { 0, 0, 0, 1, 1, 1 }, b = { 1, 1, 1, 0 }, c = { 0, 0, 1, 0 };   // c is backwards
-        List<double[]> rings = Rings.join(List.of(a, b, c));
+        List<double[]> rings = Rings.join(java.util.Arrays.asList(a, b, c));
         assertEquals(1, rings.size());
         assertTrue(Rings.closed(rings.get(0)));
         assertEquals(10, rings.get(0).length);
@@ -51,10 +51,10 @@ class ShapesTest {
 
     @Test
     void landClasses() {
-        assertEquals(LandClass.WATER, LandClass.forTags(java.util.Map.of("natural", "water")));
-        assertEquals(LandClass.WOOD, LandClass.forTags(java.util.Map.of("landuse", "forest")));
-        assertEquals(LandClass.PARK, LandClass.forTags(java.util.Map.of("leisure", "park")));
-        assertNull(LandClass.forTags(java.util.Map.of("amenity", "bench")));
+        assertEquals(LandClass.WATER, LandClass.forTags(java.util.Collections.singletonMap("natural", "water")));
+        assertEquals(LandClass.WOOD, LandClass.forTags(java.util.Collections.singletonMap("landuse", "forest")));
+        assertEquals(LandClass.PARK, LandClass.forTags(java.util.Collections.singletonMap("leisure", "park")));
+        assertNull(LandClass.forTags(java.util.Collections.singletonMap("amenity", "bench")));
         for (LandClass c : LandClass.values()) assertEquals(c, LandClass.of(c.code));
         assertTrue(LandClass.ROAD.layer() > LandClass.WATER.layer() && LandClass.WATER.layer() > LandClass.WOOD.layer());
     }
