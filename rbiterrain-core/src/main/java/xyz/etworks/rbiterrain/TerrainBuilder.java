@@ -63,6 +63,7 @@ public final class TerrainBuilder {
     /** Draws OpenStreetMap features into the model (public so tests and other front ends can feed their own). */
     public static void draw(TerrainModel m, LocalProjection p, List<Feature> features) {
         sea(m, p, features);
+        for (int i = 0; i < m.classes.length; i++) if (m.classes[i] == LandClass.GRASS.code) m.classes[i] = UNMAPPED;
         // Land cover areas, lowest layer first.
         List<Feature> areas = new ArrayList<>();
         for (Feature f : features) if (f.area() && (f.kind() == Feature.Kind.LAND || f.kind() == Feature.Kind.WATER)) areas.add(f);
@@ -100,6 +101,8 @@ public final class TerrainBuilder {
             }
         }
 
+        wild(m);
+
         // Buildings: footprints into the grid, and kept as shapes with a height.
         for (Feature f : features) {
             if (f.kind() != Feature.Kind.BUILDING || !f.area()) continue;
@@ -110,6 +113,39 @@ public final class TerrainBuilder {
             byte code = (byte) LandClass.BUILDING.code;
             Raster.fill(toCells(m, p, f.parts()), m.width, m.height, (x, y) -> { m.classes[y * m.width + x] = code; return 0; });
         }
+    }
+
+    /** Ground nobody has drawn on the map yet, while it's being worked out. */
+    private static final byte UNMAPPED = -1;
+
+    /** Roughly where trees stop and where snow lies all year, in metres, by latitude. */
+    private static final double[][] LINES = { { 0, 3900, 5000 }, { 30, 3700, 5200 }, { 46, 2050, 3000 }, { 56, 520, 1700 }, { 65, 350, 1200 }, { 75, 50, 500 }, { 90, 0, 0 } };
+
+    private static double line(double lat, int which) {
+        lat = Math.abs(lat);
+        for (int i = 1; i < LINES.length; i++)
+            if (lat <= LINES[i][0]) {
+                double t = (lat - LINES[i - 1][0]) / (LINES[i][0] - LINES[i - 1][0]);
+                return LINES[i - 1][which] * (1 - t) + LINES[i][which] * t;
+            }
+        return 0;
+    }
+
+    /** Covers unmapped ground by its height and slope: grass low down, heather and bare rock up high, snow above that. */
+    private static void wild(TerrainModel m) {
+        Noise n = new Noise(21);
+        int w = m.width, h = m.height;
+        double trees = line(m.box.centreLat(), 1), snow = line(m.box.centreLat(), 2);
+        Parallel.rows(h, y -> {
+            for (int x = 0; x < w; x++) {
+                int i = y * w + x;
+                if (m.classes[i] != UNMAPPED) continue;
+                double gx = (m.heightAt(Math.min(w - 1, x + 1), y) - m.heightAt(Math.max(0, x - 1), y)) / (2 * m.cell), gy = (m.heightAt(x, Math.min(h - 1, y + 1)) - m.heightAt(x, Math.max(0, y - 1))) / (2 * m.cell);
+                double slope = Math.sqrt(gx * gx + gy * gy), patch = n.hills(x * m.cell / 400, y * m.cell / 400, 4), up = m.heights[i] * (1 + patch * 0.35);
+                LandClass c = slope > 1.0 + patch * 0.25 ? LandClass.ROCK : up > snow ? LandClass.SNOW : up > trees * 1.5 && slope > 0.55 ? LandClass.ROCK : up > trees * 0.6 ? LandClass.HEATH : LandClass.GRASS;
+                m.classes[i] = (byte) c.code;
+            }
+        });
     }
 
     /**

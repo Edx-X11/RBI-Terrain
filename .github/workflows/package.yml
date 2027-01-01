@@ -37,7 +37,12 @@ jobs:
           mkdir try && tar -xzf out/*-linux-x64.tar.gz -C try && cd try/rbi-terrain-*
           ./rbi-terrain --version | grep -qx "RBI Terrain ${{ inputs.version }}"
           ./rbi-terrain make --cells 256 --km 1 --seed 1 --out t.rbiterrain
-          for k in minecraft schem glb obj stl heights; do ./rbi-terrain export t.rbiterrain --to $k --out o --block 2; done
+          for k in minecraft schem godot glb obj stl heights; do ./rbi-terrain export t.rbiterrain --to $k --out o --block 2; done
+          # the Godot project has to open in Godot itself
+          curl -fsSL --retry 4 -o g.zip https://github.com/godotengine/godot/releases/download/4.7-stable/Godot_v4.7-stable_linux.x86_64.zip && unzip -q g.zip
+          ./Godot_v4.7-stable_linux.x86_64 --headless --path o/*-godot --import 2>&1 | tee g.txt
+          ./Godot_v4.7-stable_linux.x86_64 --headless --path o/*-godot --quit-after 30 2>&1 | tee -a g.txt
+          if grep -qE 'SCRIPT ERROR|Parse Error|Failed load' g.txt; then exit 1; fi
           sudo apt-get install -yq xvfb
           xvfb-run -a ./rbi-terrain & sleep 20
           pgrep -f rbi-terrain.jar > /dev/null || { echo "the window didn't stay open"; exit 1; }

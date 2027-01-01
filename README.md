@@ -17,7 +17,7 @@
 
 - **Start from a real place.** Search, paste a map link or drag the map, and get its hills, lochs, roads and buildings from open map data.
 - **Or make one up.** Highlands, islands, mountains, desert, hills or a blank sheet, weathered by simulated rain.
-- **Shape it.** Raise, lower, smooth, flatten, roughen, rain, scree, terrace, paint, and fill hollows with water.
+- **Shape it.** Raise, lower, smooth, flatten, roughen, rain, scree, terrace, paint, and fill hollows with water. Or stamp down a whole volcano, crater or glen.
 - **See it smooth or in blocks**, at any time of day.
 - **Take it with you:**
 
@@ -25,7 +25,8 @@
 | --- | --- |
 | Minecraft: Java Edition 1.21 and newer | A world for your saves folder, or a `.schem` for WorldEdit |
 | Unity and VRChat | A `.rbiterrain` for the E_DX tool, or height maps |
-| Unreal, Godot, Roblox and others | 16-bit height maps, a colour picture and a mask for each kind of ground |
+| Godot 4 | A whole project: open it, press play and fly about |
+| Unreal, Roblox and others | 16-bit height maps, a colour picture and a mask for each kind of ground |
 | Blender and anything 3D | glTF (`.glb`) or OBJ |
 | A 3D printer | A solid STL with a flat base |
 
@@ -50,7 +51,7 @@ More in the [guide](https://github.com/Edx-X11/RBI-Terrain/wiki/Command-Line).
 
 ## Next
 
-Exports for Marshintine, caves, and ground cover from satellite maps. After that, a Minecraft mod that builds the real Earth as you walk it. See the [roadmap](https://github.com/Edx-X11/RBI-Terrain/wiki/Roadmap).
+Exports for Marshintine, caves, and projects for more engines. After that, a Minecraft mod that builds the real Earth as you walk it. See the [roadmap](https://github.com/Edx-X11/RBI-Terrain/wiki/Roadmap).
 
 ## In Unity (VRChat)
 

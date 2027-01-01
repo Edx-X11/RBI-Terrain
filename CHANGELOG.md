@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 (2027-01-01)
+
+- **Stamps:** click to put down a whole peak, ridge, volcano, crater, mesa or glen, at any size, height and angle. Each comes out a little different.
+- **Godot projects:** export a folder that opens in Godot 4 and plays straight away, with the land, solid ground, a sun, a sky and a camera to fly about with.
+- **Nothing lost:** unsaved land is copied every minute, and offered back if the app or the computer stops without warning.
+- **Truer real places:** hills that nobody has drawn on the map now get heather, bare rock or snow to suit their height, slope and latitude, rather than plain grass.
+- Models and height map colours use the quieter colours you see in the app, so they no longer come out too bright in an engine.
+
 ## 0.2.0 (2027-01-01)
 
 RBI Terrain is now a terrain editor with a window of its own.

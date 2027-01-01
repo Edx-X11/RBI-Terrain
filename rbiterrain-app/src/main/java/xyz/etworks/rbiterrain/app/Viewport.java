@@ -26,6 +26,7 @@ import xyz.etworks.rbiterrain.GamePalette;
 import xyz.etworks.rbiterrain.History;
 import xyz.etworks.rbiterrain.LandClass;
 import xyz.etworks.rbiterrain.Meshes;
+import xyz.etworks.rbiterrain.Stamp;
 import xyz.etworks.rbiterrain.TerrainModel;
 
 /**
@@ -38,6 +39,9 @@ final class Viewport extends JComponent {
     boolean waterTool;
     final Brush.Stroke brush = new Brush.Stroke();
     double waterRise = 2;
+    boolean stampTool;
+    Stamp stamp = Stamp.PEAK;
+    double stampRadius = 110, stampHeight = 250, stampTurn = 30;
 
     volatile TerrainModel model;
     private volatile Scene scene;
@@ -260,6 +264,8 @@ final class Viewport extends JComponent {
 
     GamePalette game() { return game; }
 
+    boolean stroking() { return pressing; }
+
     void undo() { later(() -> { if (history != null && !pressing && history.undo()) { settle(); told(); } }); }
     void redo() { later(() -> { if (history != null && !pressing && history.redo()) { settle(); told(); } }); }
     boolean canUndo() { History h = history; return h != null && h.canUndo(); }
@@ -322,6 +328,7 @@ final class Viewport extends JComponent {
             boolean left = SwingUtilities.isLeftMouseButton(e) && !e.isControlDown() && !e.isAltDown();
             sliding = SwingUtilities.isMiddleMouseButton(e) || !left && e.isShiftDown() || left && e.isShiftDown() && tool == null;
             if (left && waterTool) { fillAt(e); return; }
+            if (left && stampTool) { stampAt(e); return; }
             sculpting = left && tool != null && model != null;
             orbiting = !sliding && !sculpting;
             if (sculpting) {
@@ -402,6 +409,23 @@ final class Viewport extends JComponent {
             repaint();
         }
 
+        private void stampAt(MouseEvent e) {
+            aim(e);
+            double[] at = brushAt;
+            if (at == null || model == null) return;
+            Stamp s = stamp;
+            double r = stampRadius, h = stampHeight, t = stampTurn;
+            later(() -> {
+                int[] b = Stamp.bounds(model, at[0], at[1], r);
+                history.begin(s.title);
+                history.touch(b[0], b[1], b[2], b[3]);
+                s.put(model, at[0], at[1], r, h, t, System.nanoTime() & 0xfffff);
+                history.end();
+                settle();
+                told();
+            });
+        }
+
         private void fillAt(MouseEvent e) {
             double[] p = under(e.getX(), e.getY());
             TerrainModel m = model;
@@ -471,11 +495,11 @@ final class Viewport extends JComponent {
     private void ring(Graphics2D g, Renderer.Frame f) {
         double[] at = brushAt;
         TerrainModel m = model;
-        if (at == null || m == null || tool == null && !waterTool || busy != null) return;
+        if (at == null || m == null || tool == null && !waterTool && !stampTool || busy != null) return;
         double st = scene.stretch;
-        int rings = waterTool ? 1 : 2;
+        int rings = waterTool || stampTool ? 1 : 2;
         for (int k = 0; k < rings; k++) {
-            double r = (waterTool ? Math.max(1, m.width * 0.006) : brush.radius * (k == 0 ? 1 : 1 - brush.softness * 0.7)) * m.cell, cx = m.x(0) + (at[0] - 0.5) * m.cell, cz = -(m.y(0) - (at[1] - 0.5) * m.cell);
+            double r = (waterTool ? Math.max(1, m.width * 0.006) : stampTool ? stampRadius : brush.radius * (k == 0 ? 1 : 1 - brush.softness * 0.7)) * m.cell, cx = m.x(0) + (at[0] - 0.5) * m.cell, cz = -(m.y(0) - (at[1] - 0.5) * m.cell);
             if (k == 1 && brush.softness < 0.08) break;
             Path2D p = new Path2D.Double();
             boolean pen = false;

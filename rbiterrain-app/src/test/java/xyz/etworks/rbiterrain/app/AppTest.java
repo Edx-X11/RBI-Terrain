@@ -98,4 +98,22 @@ class AppTest {
         assertEquals(10f, m.heightAt(6, 6));
         assertEquals(10, m.cell, 1e-9);
     }
+
+    @Test void aLandLeftBehindIsFoundAndOneInUseIsnt() throws Exception {
+        TerrainModel m = Generator.make(Generator.Style.FLAT, 32, 320, 10, 0, 1, (a, b) -> {}, () -> false);
+        Recovery open = new Recovery(dir);
+        open.keep(m);
+        for (int i = 0; i < 100 && java.nio.file.Files.list(dir).noneMatch(p -> p.toString().endsWith(".rbiterrain")); i++) Thread.sleep(50);
+        assertNull(new Recovery(dir).left());
+        // One whose window is gone: the copy is there, and nobody holds its lock.
+        java.nio.file.Files.copy(java.nio.file.Files.list(dir).filter(p -> p.toString().endsWith(".rbiterrain")).findFirst().get(), dir.resolve("old.rbiterrain"));
+        java.nio.file.Files.write(dir.resolve("old.lock"), new byte[0]);
+        Recovery next = new Recovery(dir);
+        assertEquals("old.rbiterrain", next.left().getFileName().toString());
+        next.forget(next.left());
+        assertNull(next.left());
+        open.done();
+        next.done();
+        assertEquals(0L, java.nio.file.Files.list(dir).filter(p -> p.toString().endsWith(".rbiterrain")).count());
+    }
 }

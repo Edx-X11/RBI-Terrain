@@ -22,6 +22,7 @@ Type a name, paste coordinates, or paste a link from OpenStreetMap, Google Maps 
 | 8 | Terrace | Cuts steps |
 | 9 | Paint | Changes what covers the ground |
 | 0 | Water | Click a hollow to fill it |
+| T | Stamp | Puts down a whole peak, ridge, volcano, crater, mesa or glen |
 
 With a tool in hand, the right mouse button turns the view. `[` and `]` change the brush size, `B` switches between smooth and blocks, W A S D moves, and F1 lists the rest.
 
@@ -29,7 +30,13 @@ With a tool in hand, the right mouse button turns the view. `[` and `]` change t
 
 **Minecraft world** makes a new world folder and never touches one that's there. Choose your saves folder and it's in the game's list. One metre to a block is life size; land taller than the game allows is squashed unless you turn that off.
 
-**Unity and VRChat** saves a `.rbiterrain` for the tool in the E_DX listing. **Height maps** makes a folder with a `READ ME.txt` of the exact numbers to type into each engine.
+**Unity and VRChat** saves a `.rbiterrain` for the tool in the E_DX listing. **Godot project** makes a folder for Godot 4. In Godot choose **Import**, pick its `project.godot`, then press play. Hold the right mouse button to look, and use W A S D to fly. It makes the ground solid when it starts, so your own player can walk on it.
+
+**Height maps** makes a folder with a `READ ME.txt` of the exact numbers to type into each engine.
+
+## If something goes wrong
+
+Unsaved land is copied once a minute to `.rbi-terrain/recovered` in your home folder. If the app stops without warning, it offers the copy back the next time you open it. Saving or closing properly clears it.
 
 ## On an old or small computer
 

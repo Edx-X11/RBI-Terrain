@@ -41,12 +41,14 @@ import xyz.etworks.rbiterrain.Erosion;
 import xyz.etworks.rbiterrain.Exports;
 import xyz.etworks.rbiterrain.Generator;
 import xyz.etworks.rbiterrain.GeoBox;
+import xyz.etworks.rbiterrain.GodotProject;
 import xyz.etworks.rbiterrain.Heightmaps;
 import xyz.etworks.rbiterrain.Http;
 import xyz.etworks.rbiterrain.LandClass;
 import xyz.etworks.rbiterrain.Meshes;
 import xyz.etworks.rbiterrain.MinecraftWorld;
 import xyz.etworks.rbiterrain.PackageReader;
+import xyz.etworks.rbiterrain.Stamp;
 import xyz.etworks.rbiterrain.TerrainBuilder;
 import xyz.etworks.rbiterrain.TerrainModel;
 
@@ -65,6 +67,7 @@ final class Studio {
     private int chosen;
     private Path file;
     private boolean changed;
+    private final Recovery recovery = new Recovery(home().resolve("recovered"));
     private double hour = 9.5, stretch = 1;
     private boolean trees = true, buildings = true, contours;
 
@@ -93,7 +96,7 @@ final class Studio {
         view.brush.radius = 22;
         build();
         frame.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
-        frame.addWindowListener(new WindowAdapter() { @Override public void windowClosing(WindowEvent e) { if (mayLose("close")) System.exit(0); } });
+        frame.addWindowListener(new WindowAdapter() { @Override public void windowClosing(WindowEvent e) { if (mayLose("close")) { recovery.done(); System.exit(0); } } });
         try { frame.setIconImage(ImageIO.read(Studio.class.getResource("/img/icon.png"))); } catch (IOException | IllegalArgumentException e) { /* the window does without */ }
         Dimension s = Toolkit.getDefaultToolkit().getScreenSize();
         frame.setSize(Math.min(s.width - 40, Theme.px(1360)), Math.min(s.height - 70, Theme.px(860)));
@@ -109,6 +112,24 @@ final class Studio {
             }
         });
         keys();
+        javax.swing.Timer t = new javax.swing.Timer(60_000, e -> { if (changed && view.busy == null) view.still(m -> { if (!view.stroking()) recovery.keep(m); }); });
+        t.start();
+    }
+
+    /** Offers back land from a time the app, or the computer, stopped without warning. True if it was taken. */
+    boolean recover() {
+        Path p = recovery.left();
+        if (p == null) return false;
+        int a = Ui.ask(frame, "Bring back your last land?", "RBI Terrain stopped before its changes were saved. It kept a copy from up to a minute before.", "Delete it", "Bring it back");
+        if (a < 0) return false;   // asks again next time
+        try {
+            if (a == 1) { start(PackageReader.read(p), null, true); status.say("Brought back. Save it to keep it"); }
+            recovery.forget(p);
+            return a == 1;
+        } catch (IOException e) {
+            Ui.tell(frame, "It couldn't be brought back", e.getMessage() + ". The copy is still in " + p + ".");
+            return false;
+        }
     }
 
     // ------------------------------------------------------------ putting the window together
@@ -132,14 +153,14 @@ final class Studio {
         top.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.line), top.getBorder()));
         all.add(top, BorderLayout.NORTH);
 
-        String[] names = { "Look", "Raise", "Lower", "Smooth", "Flatten", "Roughen", "Rain", "Scree", "Terrace", "Paint", "Water" };
-        Icon[] icons = { Icon.LOOK, Icon.RAISE, Icon.LOWER, Icon.SMOOTH, Icon.FLATTEN, Icon.ROUGHEN, Icon.ERODE, Icon.SCREE, Icon.TERRACE, Icon.PAINT, Icon.WATER };
+        String[] names = { "Look", "Raise", "Lower", "Smooth", "Flatten", "Roughen", "Rain", "Scree", "Terrace", "Paint", "Water", "Stamp" };
+        Icon[] icons = { Icon.LOOK, Icon.RAISE, Icon.LOWER, Icon.SMOOTH, Icon.FLATTEN, Icon.ROUGHEN, Icon.ERODE, Icon.SCREE, Icon.TERRACE, Icon.PAINT, Icon.WATER, Icon.STAMP };
         tools = new Ui.Button[names.length];
         JPanel rail = Ui.stack(3);
         for (int i = 0; i < names.length; i++) {
             int k = i;
             tools[i] = new Ui.Button(names[i], icons[i], Ui.Look.TOOL, () -> use(k));
-            tools[i].tip(i == 0 ? "Look around (Esc)" : about(i) + " (" + i % 10 + (i == 10 ? "" : "") + ")");
+            tools[i].tip(i == 0 ? "Look around (Esc)" : about(i) + " (" + (i == 11 ? "T" : "" + i % 10) + ")");
             rail.add(tools[i]);
         }
         JPanel railPad = Ui.pad(rail, 8, 7, 8, 7);
@@ -183,13 +204,14 @@ final class Studio {
         return tall < 250 ? Generator.Style.HILLS : m.max() > 2200 ? Generator.Style.MOUNTAINS : Generator.Style.HIGHLANDS;
     }
 
-    private String about(int k) { return k == 10 ? "Fill a hollow with water" : Brush.Tool.values()[k - 1].about; }
+    private String about(int k) { return k == 11 ? "Put down a whole mountain, crater or glen" : k == 10 ? "Fill a hollow with water" : Brush.Tool.values()[k - 1].about; }
 
     private void use(int k) {
         chosen = k;
         for (int i = 0; i < tools.length; i++) tools[i].on(i == k);
         view.tool = k >= 1 && k <= 9 ? Brush.Tool.values()[k - 1] : null;
         view.waterTool = k == 10;
+        view.stampTool = k == 11;
         fillTool();
         view.repaint();
     }
@@ -204,6 +226,21 @@ final class Studio {
         if (chosen == 0) {
             toolOptions.add(Ui.heading("Look around"));
             toolOptions.add(Ui.quiet("Drag to turn. Scroll to come closer. Hold Shift and drag to slide, or use W A S D.\n\nWith a tool in hand, the right mouse button turns the view."));
+        } else if (chosen == 11) {
+            toolOptions.add(Ui.heading("Stamp"));
+            toolOptions.add(Ui.quiet("Click to put down a whole landform. Every one comes out a little different."));
+            JPanel kinds = Ui.stack(3);
+            Ui.Button[] rows = new Ui.Button[Stamp.values().length];
+            for (Stamp k : Stamp.values()) {
+                rows[k.ordinal()] = new Ui.Button(k.title, null, Ui.Look.ROW, () -> { view.stamp = k; for (Stamp o : Stamp.values()) rows[o.ordinal()].on(o == k); });
+                rows[k.ordinal()].tip(k.about).on(k == view.stamp);
+                kinds.add(rows[k.ordinal()]);
+            }
+            toolOptions.add(kinds);
+            double most = m == null ? 400 : Math.max(20, Math.max(m.width, m.height) * 0.6);
+            toolOptions.add(new Ui.Slider("Size", 5, most, Math.min(most, view.stampRadius), true, v -> metres(v * 2 * cell) + " across", v -> { view.stampRadius = v; view.repaint(); }));
+            toolOptions.add(new Ui.Slider("Height", 2, 2000, view.stampHeight, true, Studio::metres, v -> view.stampHeight = v));
+            toolOptions.add(new Ui.Slider("Turn", 0, 180, view.stampTurn, false, v -> String.format(Locale.ROOT, "%.0f°", v), v -> view.stampTurn = v));
         } else if (chosen == 10) {
             toolOptions.add(Ui.heading("Water"));
             toolOptions.add(Ui.quiet("Click in a hollow to fill it. The water rises above where you click by this much."));
@@ -255,7 +292,7 @@ final class Studio {
                 int x = i % 2 * getWidth() / 2, y = i / 2 * Theme.px(36), w = getWidth() / 2 - Theme.px(5), h = Theme.px(32);
                 boolean on = view.brush.paint == kinds[i];
                 if (on) { g.setColor(Theme.raise); g.fillRoundRect(x, y, w, h, Theme.px(9), Theme.px(9)); g.setColor(Theme.go); g.setStroke(new java.awt.BasicStroke(Theme.px(1.5))); g.drawRoundRect(x, y, w, h, Theme.px(9), Theme.px(9)); }
-                g.setColor(new java.awt.Color(Scene.natural(kinds[i])));
+                g.setColor(new java.awt.Color(kinds[i].natural()));
                 g.fillRoundRect(x + Theme.px(7), y + Theme.px(7), Theme.px(18), Theme.px(18), Theme.px(6), Theme.px(6));
                 g.setColor(on ? Theme.bright : Theme.ink);
                 g.drawString(named(kinds[i]), x + Theme.px(33), y + (h + f.getAscent() - f.getDescent()) / 2);
@@ -376,6 +413,7 @@ final class Studio {
                 case KeyEvent.VK_E: view.fly(0, 0, 4, 1); return true;
                 case KeyEvent.VK_R: view.fly(0, 0, 0, 0.9); return true;
                 case KeyEvent.VK_F: view.fly(0, 0, 0, 1.11); return true;
+                case KeyEvent.VK_T: use(11); return true;
                 case KeyEvent.VK_B: look.pick(1 - look.chosen); return true;
                 case KeyEvent.VK_OPEN_BRACKET: size(1 / 1.15); return true;
                 case KeyEvent.VK_CLOSE_BRACKET: size(1.15); return true;
@@ -387,7 +425,7 @@ final class Studio {
         });
     }
 
-    private void size(double k) { view.brush.radius = Math.max(1.5, Math.min(200, view.brush.radius * k)); fillTool(); view.repaint(); }
+    private void size(double k) { if (view.stampTool) view.stampRadius = Math.max(5, view.stampRadius * k); view.brush.radius = Math.max(1.5, Math.min(200, view.brush.radius * k)); fillTool(); view.repaint(); }
 
     private static void bind(JComponent c, int key, int mods, Runnable r) {
         KeyStroke k = KeyStroke.getKeyStroke(key, mods);
@@ -398,7 +436,7 @@ final class Studio {
     private void help() {
         String k = System.getProperty("os.name", "").startsWith("Mac") ? "Cmd" : "Ctrl";
         Ui.tell(frame, "Keys and mouse", String.join("\n", "Right drag: turn the view. Middle drag, or Shift and right drag: slide.", "Scroll: closer or further. Shift and scroll: brush size.", "W A S D: move. Q E: turn. R F: closer or further. Home: see it all.",
-                "1 to 9: the tools in order. 0: water. Esc: put the tool down.", "[ and ]: brush size. B: smooth or blocks.", k + "+Z: undo. " + k + "+Shift+Z: redo.", k + "+N new, " + k + "+L real place, " + k + "+O open, " + k + "+S save, " + k + "+E export.",
+                "1 to 9: the tools in order. 0: water. T: stamp. Esc: put the tool down.", "[ and ]: brush size. B: smooth or blocks.", k + "+Z: undo. " + k + "+Shift+Z: redo.", k + "+N new, " + k + "+L real place, " + k + "+O open, " + k + "+S save, " + k + "+E export.",
                 "", "Your own block looks go in " + home().resolve("games") + "."));
     }
 
@@ -589,6 +627,7 @@ final class Studio {
         if (bad[0] != null) { Ui.tell(frame, "It couldn't be saved", bad[0] + ". Your work is still open: try saving somewhere else."); return false; }
         file = to;
         changed = false;
+        recovery.clear();
         refresh();
         status.say("Saved " + to.getFileName());
         return true;
@@ -610,6 +649,7 @@ final class Studio {
         Path to;
         switch (w.kind) {
             case WORLD: to = chooseFolder("Choose your saves folder", minecraft()); if (to != null) prefs.put("saves", to.toString()); break;
+            case GODOT: to = chooseFolder("Choose where to put the project", prefs.get("folder", System.getProperty("user.home"))); break;
             case HEIGHTS: to = chooseFolder("Choose where to put the height maps", prefs.get("folder", System.getProperty("user.home"))); break;
             case SCHEM: to = choose(true, "Export", n.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+", "-") + ".schem", "Schematics", "schem"); break;
             case UNITY: to = choose(true, "Export", n + ".rbiterrain", "RBI Terrain files", "rbiterrain"); break;
@@ -640,6 +680,12 @@ final class Studio {
                 if (stop.get()) return null;
                 break;
             case UNITY: writeSafely(m, to); break;
+            case GODOT: {
+                Path d = to.resolve(safe(m.name) + " Godot");
+                for (int i = 2; Files.exists(d); i++) d = to.resolve(safe(m.name) + " Godot " + i);
+                GodotProject.write(m, d, w.points);
+                return "The project is in the folder “" + d.getFileName() + "”. In Godot choose Import, pick its project.godot, then press play.";
+            }
             case HEIGHTS: {
                 Path d = to.resolve(safe(m.name) + " height maps");
                 for (int i = 2; Files.exists(d); i++) d = to.resolve(safe(m.name) + " height maps " + i);

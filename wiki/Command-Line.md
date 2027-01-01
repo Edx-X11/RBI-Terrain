@@ -45,7 +45,7 @@ The elevation data is about 25 to 30 m apart in Scotland, so cells finer than th
 
 | Option | What it does |
 | --- | --- |
-| `--to KIND` | `minecraft`, `schem`, `glb`, `obj`, `stl` or `heights` |
+| `--to KIND` | `minecraft`, `schem`, `godot`, `glb`, `obj`, `stl` or `heights` |
 | `--block METRES` | The size of a block (default 1). Land too tall for the game is squashed to fit |
 | `--sea METRES` | The height that becomes the game's sea level |
 | `--game FILE.json` | [[Your own blocks|Your-Own-Blocks]] |

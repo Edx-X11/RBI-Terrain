@@ -30,6 +30,7 @@ public final class App {
             Studio s = new Studio();
             s.frame.setVisible(true);
             if (open != null) { s.open(open); return; }
+            if (s.recover()) return;
             NewDialog.Wish w = new NewDialog.Wish();
             w.cells = 768;
             s.make(w);

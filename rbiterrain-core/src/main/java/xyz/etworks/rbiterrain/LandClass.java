@@ -22,6 +22,30 @@ public enum LandClass {
 
     LandClass(int code, int rgb) { this.code = code; this.rgb = rgb; }
 
+    /** A quieter colour than the flat map's, for 3D, where sunlight is added on top. */
+    public int natural() {
+        switch (this) {
+            case GRASS: return 0x6d7d52;
+            case WATER: return 0x3a6a86;
+            case WOOD: return 0x3f5a3b;
+            case FARMLAND: return 0xa09a5f;
+            case RESIDENTIAL: return 0x8d8875;
+            case INDUSTRIAL: return 0x85808a;
+            case PARK: return 0x668a4c;
+            case SAND: return 0xcbb78a;
+            case ROCK: return 0x847d78;
+            case WETLAND: return 0x6a7a5c;
+            case HEATH: return 0x7c6156;
+            case ROAD: return 0x595660;
+            case BUILDING: return 0x8a7570;
+            case RAIL: return 0x6d625e;
+            case PATH: return 0xa08c6b;
+            case CEMETERY: return 0x6b7f58;
+            case SNOW: return 0xdfe5ec;
+            default: return rgb;
+        }
+    }
+
     public static LandClass of(int code) {
         return code >= 0 && code < BY_CODE.length && BY_CODE[code] != null ? BY_CODE[code] : GRASS;
     }

@@ -64,7 +64,7 @@ public final class Heightmaps {
         for (int y = 0; y < cs; y++)
             for (int x = 0; x < cs; x++) {
                 LandClass c = m.classAt(Math.min(m.width - 1, (int) ((x + 0.5) * m.width / cs)), Math.min(m.height - 1, (int) ((y + 0.5) * m.height / cs)));
-                colour.setRGB(x, y, c.rgb);
+                colour.setRGB(x, y, c.natural());
                 cover[y * cs + x] = (byte) c.code;
                 used[c.code] = true;
             }

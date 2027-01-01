@@ -164,8 +164,9 @@ public final class Cli {
             case "glb": Meshes.glb(m, file = dir.resolve(name + ".glb"), points); break;
             case "obj": Meshes.obj(m, file = dir.resolve(name + ".obj"), points); break;
             case "stl": Meshes.stl(m, file = dir.resolve(name + ".stl"), points, mm, base, tall); break;
+            case "godot": GodotProject.write(m, file = dir.resolve(name + "-godot"), points); break;
             case "heights": Heightmaps.write(m, file = dir.resolve(name + "-heights"), name, size > 0 ? size : Heightmaps.sizeFor(m)); break;
-            default: throw new IllegalArgumentException("--to can be minecraft, schem, glb, obj, stl or heights");
+            default: throw new IllegalArgumentException("--to can be minecraft, schem, godot, glb, obj, stl or heights");
         }
         System.out.println("wrote " + file);
     }
@@ -178,7 +179,7 @@ public final class Cli {
                 "  rbiterrain build --place loch-lomond      build one (writes .rbiterrain, a preview PNG and web JSON)",
                 "  rbiterrain build --bbox S,W,N,E --name \"My place\"",
                 "  rbiterrain make --style highlands --km 4    make up a landscape (also --height --rain --cells --seed --out)",
-                "  rbiterrain export FILE --to KIND --out DIR  minecraft, schem, glb, obj, stl or heights",
+                "  rbiterrain export FILE --to KIND --out DIR  minecraft, schem, godot, glb, obj, stl or heights",
                 "",
                 "Export options: --block METRES  --sea METRES  --game FILE.json  --points N  --size N  --mm N  --taller N  --no-trees  --no-buildings",
                 "Build options: --cell METRES  --max CELLS  --out DIR  --cache DIR  --web SIDE  --offline",
