@@ -14,7 +14,7 @@ public final class TerrainBuilder {
     private final Http http;
     private double cell;
     private int maxCells = 2048;
-    private boolean useOsm = true, useElevation = true, useCover = false, usedCover;
+    private boolean useOsm = true, useElevation = true, useCover = false, useLidar = true, usedCover;
     private Consumer<String> log = s -> {};
 
     public TerrainBuilder(Http http) { this.http = http; }
@@ -25,6 +25,8 @@ public final class TerrainBuilder {
     public TerrainBuilder elevation(boolean on) { this.useElevation = on; return this; }
     /** Whether to cover what OpenStreetMap doesn't with what satellites see. */
     public TerrainBuilder satellite(boolean on) { this.useCover = on; return this; }
+    /** Whether to use heights measured by laser from the air, where there are any. */
+    public TerrainBuilder lidar(boolean on) { this.useLidar = on; return this; }
     public TerrainBuilder log(Consumer<String> l) { this.log = l; return this; }
 
     /** The cell size used for an area: as asked, or the finest that keeps the grid within maxCells a side (1 m at best). */
@@ -40,6 +42,7 @@ public final class TerrainBuilder {
         LocalProjection p = LocalProjection.centredOn(box);
         log.accept(String.format(Locale.ROOT, "%s: %.1f x %.1f km, %d x %d cells of %.0f m", name, box.widthMetres() / 1000, box.heightMetres() / 1000, w, h, c));
 
+        List<String> laser = new ArrayList<>();
         if (useElevation) {
             // Tiles a little finer than the cells, but no finer than the data really is (about 25-30 m here).
             int zoom = Math.min(14, Tiles.zoomFor(box.centreLat(), c, Elevation.MAX_ZOOM));
@@ -50,6 +53,13 @@ public final class TerrainBuilder {
                     m.heights[r * w + col] = (float) e.at(p.lat(m.y(r)), p.lon(m.x(col)));
             }
             log.accept("elevation: zoom " + zoom + ", " + e.tilesUsed() + " tiles");
+            if (useLidar) {
+                try {
+                    laser.addAll(Lidar.into(m, p, http, log));
+                } catch (IOException x) {
+                    log.accept("laser heights: not used, because " + x.getMessage());
+                }
+            }
         }
 
         List<Feature> features = java.util.Collections.emptyList();
@@ -65,6 +75,7 @@ public final class TerrainBuilder {
             wild(m);
         }
         m.credits.addAll(Credits.forSources(useElevation, useOsm));
+        m.credits.addAll(useElevation ? 1 : 0, laser);
         if (usedCover) m.credits.add(m.credits.size() - 1, Credits.WORLDCOVER);
         return m;
     }

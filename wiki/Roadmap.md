@@ -4,6 +4,6 @@
 
 1. **Next:** a project for Unreal.
 2. **Minecraft mod:** a world type that builds the real Earth as you explore, at the scale you choose, with `/rbi goto <place>`.
-3. **More data:** open UK LiDAR and sea depth.
+3. **More data:** LiDAR for England and Wales, and sea depth.
 
 Test areas: Loch Lomond (the public one, on the website) and Alexandria, G83.

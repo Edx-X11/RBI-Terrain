@@ -1,5 +1,9 @@
 # Changelog
 
+## Not released yet
+
+- **Detailed Scotland:** where the Scottish public sector LiDAR surveys have been, real places with cells of 10 m or less use heights measured by laser every half metre or metre, in place of ones about 30 m apart. The newest survey at each spot is used, and the edges are eased into the ordinary heights. `--no-lidar` turns it off.
+
 ## 0.5.0 (2027-01-01)
 
 - **Web page:** saves your land as one file that turns in 3D in any browser, on a phone too, with no internet. Send it to a friend or put it on a website.

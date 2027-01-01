@@ -561,7 +561,7 @@ final class Studio {
         });
     }
 
-    private static String tidy(String t) { return t.startsWith("elevation") ? "Heights" + t.substring(9) : t.startsWith("ground cover") ? "Ground cover" : t; }
+    private static String tidy(String t) { return t.startsWith("elevation") ? "Heights" + t.substring(9) : t.startsWith("ground cover") ? "Ground cover" : t.startsWith("laser") ? "Laser" + t.substring(5) : t; }
 
     // ------------------------------------------------------------ files
 

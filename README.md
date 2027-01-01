@@ -66,6 +66,7 @@ heights, ground cover, a water surface and the buildings. See the [Terrain wiki 
 - **Buildings, roads, rivers, lochs, woods and land use:** © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the Open Database Licence, through the Overpass API (three public servers, tried in turn).
 - **Ground nobody has mapped:** [ESA WorldCover 2021](https://esa-worldcover.org/), CC BY 4.0. © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium.
 - **Ground height:** the [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) open dataset (Mapzen and contributors), built from SRTM, GMTED2010, ETOPO1, EU-DEM and other public sources. EU-DEM was produced using Copernicus data and information funded by the European Union.
+- **Detailed heights in Scotland:** the [Scottish public sector LiDAR](https://remotesensingdata.gov.scot/) surveys, measured by laser from the air every half metre or metre, where there's been one. Each survey's own Crown copyright credit goes into what you make; they're under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
 
 Every file RBI Terrain makes carries these credits, and so do the site, the app and the mod. Downloads are polite: a clear User-Agent, a pause between requests, retries that back off, and a disk cache so nothing is fetched twice.
 

@@ -18,6 +18,11 @@ public final class Credits {
 
     public static final String WORLDCOVER = "Ground cover © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, CC BY 4.0: https://esa-worldcover.org/";
 
+    /** One of the Scottish laser surveys, in the words it asks for. */
+    static String lidar(String words) {
+        return "Laser-measured heights: " + words + ". Contains public sector information licensed under the Open Government Licence v3.0: https://remotesensingdata.gov.scot/";
+    }
+
     /** The credit lines for the sources a build used. */
     public static List<String> forSources(boolean elevation, boolean osm) {
         List<String> out = new ArrayList<>();

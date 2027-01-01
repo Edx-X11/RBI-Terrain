@@ -14,15 +14,15 @@ class CoverTest {
         byte[] all;
         try (InputStream in = CoverTest.class.getResourceAsStream("/cover/" + file)) { all = Http.readAll(in); }
         byte[] head = java.util.Arrays.copyOf(all, 300);   // so most of it has to be asked for
-        List<CoverMap.Level> l = CoverMap.levels(head, (from, n) -> java.util.Arrays.copyOfRange(all, (int) from, (int) from + n));
+        List<Tiff.Level> l = Tiff.levels(head, (from, n) -> java.util.Arrays.copyOfRange(all, (int) from, (int) from + n));
         assertEquals(sizes, l.size());
-        CoverMap.Level a = l.get(0);
+        Tiff.Level a = l.get(0);
         assertEquals(300, a.width);
         assertEquals(200, a.height);
         for (int y = 0; y < 200; y++)
             for (int x = 0; x < 300; x++) {
                 int t = y / a.tileH * ((a.width + a.tileW - 1) / a.tileW) + x / a.tileW;
-                byte[] b = CoverMap.unpack(java.util.Arrays.copyOfRange(all, (int) a.offsets[t], (int) (a.offsets[t] + a.counts[t])), a);
+                byte[] b = Tiff.unpack(java.util.Arrays.copyOfRange(all, (int) a.offsets[t], (int) (a.offsets[t] + a.counts[t])), a);
                 assertEquals((x / 7 + y / 5) % 11 * 10, b[y % a.tileH * a.tileW + x % a.tileW] & 255);
                 if (x % 16 != 0) x += 6;
             }
