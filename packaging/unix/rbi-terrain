@@ -1,0 +1,23 @@
+#!/bin/sh
+# Starts RBI Terrain with the Java beside it, or the system's own (8 or newer).
+me=$0
+while [ -L "$me" ]; do
+    to=$(readlink "$me")
+    case $to in /*) me=$to ;; *) me=$(dirname "$me")/$to ;; esac
+done
+here=$(cd "$(dirname "$me")" && pwd)
+java=
+for j in "$here/jre/bin/java" "${JAVA_HOME:+$JAVA_HOME/bin/java}" "$(command -v java 2>/dev/null)" /usr/local/openjdk*/bin/java /usr/lib/jvm/*/bin/java; do
+    if [ -n "$j" ] && [ -x "$j" ] && "$j" -version >/dev/null 2>&1; then java=$j; break; fi
+done
+if [ -z "$java" ]; then
+    echo "RBI Terrain needs Java 8 or newer. Install it with one of these, then try again:" >&2
+    echo "  Debian, Ubuntu, Mint:  sudo apt install default-jre" >&2
+    echo "  Arch:                  sudo pacman -S jre-openjdk" >&2
+    echo "  Fedora:                sudo dnf install java-latest-openjdk" >&2
+    echo "  Alpine:                doas apk add openjdk8-jre" >&2
+    echo "  FreeBSD:               sudo pkg install openjdk8" >&2
+    exit 1
+fi
+# shellcheck disable=SC2086
+exec "$java" ${RBITERRAIN_JAVA_OPTIONS:-} -jar "$here/rbi-terrain.jar" "$@"

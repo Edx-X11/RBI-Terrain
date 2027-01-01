@@ -1,0 +1,36 @@
+# The app
+
+## Starting
+
+It opens with a made-up landscape to play with. **New** makes another, **Real place** fetches one from the world, and **Open** takes `.rbiterrain` files and grey height pictures (PNG, white is high). You can also drop a file on the window.
+
+## Real places
+
+Type a name, paste coordinates, or paste a link from OpenStreetMap, Google Maps or Apple Maps. The white square on the map is what you'll get: drag the map under it and set its size. Up to 10 km takes a minute or so; bigger areas come in pieces and can take several. Everything downloaded is kept, so getting the same place again is quick.
+
+## Tools
+
+| Key | Tool | What it does |
+| --- | --- | --- |
+| Esc | Look | Drag to turn, scroll to zoom |
+| 1, 2 | Raise, Lower | Pull up or push down. Raising a loch's bed makes a beach |
+| 3 | Smooth | Softens bumps |
+| 4 | Flatten | Levels to the height where you started |
+| 5 | Roughen | Adds natural bumps |
+| 6 | Rain | Washes gullies into slopes |
+| 7 | Scree | Lets steep slopes slide |
+| 8 | Terrace | Cuts steps |
+| 9 | Paint | Changes what covers the ground |
+| 0 | Water | Click a hollow to fill it |
+
+With a tool in hand, the right mouse button turns the view. `[` and `]` change the brush size, `B` switches between smooth and blocks, W A S D moves, and F1 lists the rest.
+
+## Exporting
+
+**Minecraft world** makes a new world folder and never touches one that's there. Choose your saves folder and it's in the game's list. One metre to a block is life size; land taller than the game allows is squashed unless you turn that off.
+
+**Unity and VRChat** saves a `.rbiterrain` for the tool in the E_DX listing. **Height maps** makes a folder with a `READ ME.txt` of the exact numbers to type into each engine.
+
+## On an old or small computer
+
+Choose **Quick** detail. Everything is drawn by the processor, and the view lowers its own sharpness while you move to stay smooth. If text is too small or large, start it with `java -Drbiterrain.scale=1.5 -jar RBI-Terrain-<version>.jar`.

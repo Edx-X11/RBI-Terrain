@@ -33,3 +33,6 @@
 @media (max-width: 860px) {
   .terrain-hero { grid-template-columns: 1fr; }
 }
+.shot { margin: 22px 0 0; }
+.shot img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--night3); }
+.shot figcaption { color: var(--dim); margin-top: 8px; }

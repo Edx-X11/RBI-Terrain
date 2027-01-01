@@ -97,9 +97,9 @@ class BuildTest {
         assertEquals(LandClass.WATER, m.classAt((int) m.col(p.x(LON + 0.004)), 30));
         assertEquals(LandClass.BUILDING, m.classAt((int) m.col(p.x(LON + 0.003)), (int) m.row(p.y(LAT + 0.003))));
         assertEquals(2, m.buildings.size());
-        TerrainModel.Building tower = m.buildings.stream().filter(b -> b.name().equals("Tower")).findFirst().orElseThrow();
+        TerrainModel.Building tower = m.buildings.stream().filter(b -> b.name().equals("Tower")).findFirst().get();
         assertEquals(13.5, tower.heightM(), 1e-9, "4 levels");
-        assertEquals(7, m.buildings.stream().filter(b -> b.type().equals("house")).findFirst().orElseThrow().heightM(), 1e-9);
+        assertEquals(7, m.buildings.stream().filter(b -> b.type().equals("house")).findFirst().get().heightM(), 1e-9);
         assertEquals(4, m.ways.size());
         assertTrue(m.ways.stream().anyMatch(w -> w.tunnel()), "the tunnel is kept as a way");
         assertTrue(m.credits.stream().anyMatch(c -> c.contains("OpenStreetMap contributors")));
@@ -118,17 +118,17 @@ class BuildTest {
         try (ZipInputStream z = new ZipInputStream(new ByteArrayInputStream(bytes))) {
             for (ZipEntry e; (e = z.getNextEntry()) != null; ) {
                 names.add(e.getName());
-                byte[] data = z.readAllBytes();
+                byte[] data = Http.readAll(z);
                 switch (e.getName()) {
-                    case "heights.f32" -> heights = data;
-                    case "landcover.u8" -> cover = data;
-                    case "terrain.json" -> meta = new String(data, StandardCharsets.UTF_8);
-                    case "features.json" -> features = new String(data, StandardCharsets.UTF_8);
-                    default -> {}
+                    case "heights.f32": heights = data; break;
+                    case "landcover.u8": cover = data; break;
+                    case "terrain.json": meta = new String(data, StandardCharsets.UTF_8); break;
+                    case "features.json": features = new String(data, StandardCharsets.UTF_8); break;
+                    default: break;
                 }
             }
         }
-        assertEquals(Set.of("terrain.json", "heights.f32", "landcover.u8", "features.json", "preview.png", "CREDITS.txt"), names);
+        assertEquals(new HashSet<>(java.util.Arrays.asList("terrain.json", "heights.f32", "landcover.u8", "features.json", "preview.png", "CREDITS.txt")), names);
         assertEquals(m.width * m.height * 4, heights.length);
         assertEquals(m.heights[1234], ByteBuffer.wrap(heights).order(ByteOrder.LITTLE_ENDIAN).getFloat(1234 * 4));
         assertArrayEquals(m.classes, cover);
@@ -185,7 +185,7 @@ class BuildTest {
     @Test
     void offlineMissIsClear(@TempDir Path cache) {
         Http http = new Http(cache, false, 0);
-        Exception e = assertThrows(java.io.IOException.class, () -> http.get("x", "y", List.of("https://example.invalid/")));
+        Exception e = assertThrows(java.io.IOException.class, () -> http.get("x", "y", java.util.Arrays.asList("https://example.invalid/")));
         assertTrue(e.getMessage().contains("downloads are off"));
     }
 }

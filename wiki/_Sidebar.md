@@ -1,4 +1,6 @@
 - [[Home|Home]]
+- [[The App|The-App]]
+- [[Your Own Blocks|Your-Own-Blocks]]
 - [[Command Line|Command-Line]]
 - [[Package Format|Package-Format]]
 - [[Data and Credits|Data-and-Credits]]

@@ -1,0 +1,43 @@
+{
+  "about": "Blocks for Minecraft: Java Edition 1.21 and newer. Copy this file to make your own look.",
+  "id": "minecraft",
+  "name": "Minecraft: Java Edition",
+  "minY": -64,
+  "maxY": 319,
+  "seaY": 62,
+  "biome": "minecraft:plains",
+  "ground": {
+    "grass": {"top": ["minecraft:grass_block"], "under": "minecraft:dirt", "plants": {"minecraft:short_grass": 0.16, "minecraft:fern": 0.02, "minecraft:dandelion": 0.004, "minecraft:cornflower": 0.003}},
+    "water": {"top": ["minecraft:gravel", "minecraft:sand", "minecraft:clay", "minecraft:gravel"], "under": "minecraft:gravel"},
+    "wood": {"top": ["minecraft:grass_block", "minecraft:grass_block", "minecraft:podzol"], "under": "minecraft:dirt", "plants": {"minecraft:fern": 0.14, "minecraft:short_grass": 0.08, "minecraft:brown_mushroom": 0.003}, "biome": "minecraft:forest"},
+    "farmland": {"top": ["minecraft:grass_block"], "under": "minecraft:dirt", "plants": {"minecraft:short_grass": 0.35}},
+    "residential": {"top": ["minecraft:grass_block"], "under": "minecraft:dirt", "plants": {"minecraft:short_grass": 0.04}},
+    "industrial": {"top": ["minecraft:gravel", "minecraft:andesite", "minecraft:gravel"], "under": "minecraft:stone"},
+    "park": {"top": ["minecraft:grass_block"], "under": "minecraft:dirt", "plants": {"minecraft:short_grass": 0.05, "minecraft:poppy": 0.01, "minecraft:dandelion": 0.01}},
+    "sand": {"top": ["minecraft:sand"], "under": "minecraft:sandstone", "biome": "minecraft:beach"},
+    "rock": {"top": ["minecraft:stone", "minecraft:stone", "minecraft:andesite", "minecraft:cobblestone"], "under": "minecraft:stone", "biome": "minecraft:stony_peaks"},
+    "wetland": {"top": ["minecraft:grass_block", "minecraft:mud", "minecraft:moss_block"], "under": "minecraft:dirt", "plants": {"minecraft:fern": 0.2, "minecraft:short_grass": 0.2}, "biome": "minecraft:swamp"},
+    "heath": {"top": ["minecraft:grass_block", "minecraft:coarse_dirt", "minecraft:grass_block", "minecraft:podzol"], "under": "minecraft:dirt", "plants": {"minecraft:fern": 0.12, "minecraft:allium": 0.09, "minecraft:dead_bush": 0.01}, "biome": "minecraft:windswept_hills"},
+    "road": {"top": ["minecraft:gray_concrete"], "under": "minecraft:gravel"},
+    "building": {"top": ["minecraft:stone_bricks"], "under": "minecraft:stone"},
+    "rail": {"top": ["minecraft:gravel"], "under": "minecraft:gravel"},
+    "path": {"top": ["minecraft:dirt_path"], "under": "minecraft:dirt"},
+    "cemetery": {"top": ["minecraft:grass_block"], "under": "minecraft:dirt"},
+    "snow": {"top": ["minecraft:snow_block"], "under": "minecraft:stone", "biome": "minecraft:snowy_slopes"}
+  },
+  "parts": {
+    "water": "minecraft:water[level=0]",
+    "stone": "minecraft:stone",
+    "deep": "minecraft:deepslate[axis=y]",
+    "floor": "minecraft:bedrock",
+    "wall": ["minecraft:bricks", "minecraft:stone_bricks", "minecraft:white_terracotta", "minecraft:light_gray_terracotta", "minecraft:smooth_sandstone"],
+    "window": "minecraft:glass",
+    "roof": ["minecraft:deepslate_tiles", "minecraft:dark_oak_planks", "minecraft:polished_andesite"],
+    "storey": "minecraft:oak_planks"
+  },
+  "trees": [
+    {"trunk": "minecraft:spruce_log[axis=y]", "leaves": "minecraft:spruce_leaves[distance=1,persistent=true,waterlogged=false]", "shape": "pine", "low": 6, "high": 11, "share": 0.55},
+    {"trunk": "minecraft:oak_log[axis=y]", "leaves": "minecraft:oak_leaves[distance=1,persistent=true,waterlogged=false]", "shape": "round", "low": 4, "high": 6, "share": 0.3},
+    {"trunk": "minecraft:birch_log[axis=y]", "leaves": "minecraft:birch_leaves[distance=1,persistent=true,waterlogged=false]", "shape": "round", "low": 5, "high": 7, "share": 0.15}
+  ]
+}

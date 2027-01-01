@@ -1,15 +1,20 @@
 name: CI
 
-# Every push and pull request: compile with warnings as errors, run the tests (offline, on made-up data), build the
-# command-line jar and try it, and check the website's files.
+# Every push and pull request: tests on Java 21 and Java 8 (offline, on made-up data), every download made and
+# started, the command line tried, and the website's files checked.
 on:
   push:
-    branches: ['**']
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
 jobs:
-  test:
+  package:
+    uses: ./.github/workflows/package.yml
+    with:
+      version: 0.0.1
+
+  cli:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -18,8 +23,9 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
-      - name: Test
-        run: ./gradlew --no-daemon test jar
+      - run: ./gradlew --no-daemon jar
+      - name: Check the scripts
+        run: shellcheck packaging/unix/rbi-terrain packaging/unix/install.sh tools/package.sh
       - name: Try the command line
         run: |
           JAR=$(ls rbiterrain-core/build/libs/rbiterrain-core-*.jar)
@@ -29,6 +35,41 @@ jobs:
           # offline with an empty cache must fail clearly, not hang
           if java -jar "$JAR" build --place balloch --offline --cache /tmp/empty-cache --out /tmp/o 2>err.txt; then exit 1; fi
           grep -q "downloads are off" err.txt
+
+  # A real place from the real map servers. They're run by volunteers and are sometimes busy, so this can't fail a
+  # change; look here if real places stop working.
+  live:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '8'
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew --no-daemon jar
+      - name: Get Ben Lomond and part of the loch, on Java 8
+        run: |
+          J="$JAVA_HOME_8_X64/bin/java -jar $(ls rbiterrain-app/build/libs/rbi-terrain-*.jar)"
+          $J build --bbox 56.160,-4.700,56.215,-4.590 --name "Ben Lomond" --max 768 --out live
+          $J export live/ben-lomond.rbiterrain --to minecraft --out live/world --block 4
+          test -f live/world/"Ben Lomond"/level.dat
+      - name: Ask the place search the way the app does
+        run: |
+          curl -fsS -A "RBI-Terrain/ci (+https://github.com/Edx-X11/RBI-Terrain)" "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=Alexandria%20Dunbartonshire" | tee s.json
+          grep -q '"lat"' s.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live
+          path: live/*.*
+          retention-days: 7
 
   site:
     runs-on: ubuntu-latest

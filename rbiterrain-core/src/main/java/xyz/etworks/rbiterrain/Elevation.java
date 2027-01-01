@@ -15,7 +15,7 @@ import javax.imageio.ImageIO;
  * pixels are interpolated bilinearly. A tile the service doesn't have (open ocean) reads as sea level.
  */
 public final class Elevation {
-    public static final List<String> TEMPLATES = List.of(
+    public static final List<String> TEMPLATES = java.util.Arrays.asList(
             "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/%d/%d/%d.png",
             "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/%d/%d/%d.png");
     public static final int MAX_ZOOM = 15;
@@ -58,13 +58,24 @@ public final class Elevation {
         String[] urls = new String[TEMPLATES.size()];
         for (int i = 0; i < urls.length; i++) urls[i] = String.format(TEMPLATES.get(i), zoom, x, y);
         try {
-            t = decode(http.get("terrarium", key(zoom, x, y), List.of(urls)));
+            t = decode(http.get("terrarium", key(zoom, x, y), java.util.Arrays.asList(urls)));
         } catch (Http.NotFound e) {
             t = new float[256 * 256];   // no land here
         }
         tiles.put(k, t);
         fetched++;
         return t;
+    }
+
+    /** One whole tile of heights, tried once, for drawing a map. */
+    public static float[] tile(Http http, int z, int x, int y) throws IOException {
+        String[] urls = new String[TEMPLATES.size()];
+        for (int i = 0; i < urls.length; i++) urls[i] = String.format(TEMPLATES.get(i), z, x, y);
+        try {
+            return decode(http.getOnce("terrarium", key(z, x, y), java.util.Arrays.asList(urls)));
+        } catch (Http.NotFound e) {
+            return new float[256 * 256];
+        }
     }
 
     public static String key(int z, int x, int y) { return z + "-" + x + "-" + y + ".png"; }

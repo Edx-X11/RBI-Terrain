@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -62,8 +63,8 @@ public final class Exports {
         o.put("format", "rbi-terrain");
         o.put("version", FORMAT_VERSION);
         o.put("name", m.name);
-        o.put("box", List.of(m.box.south(), m.box.west(), m.box.north(), m.box.east()));
-        o.put("centre", List.of(m.box.centreLat(), m.box.centreLon()));
+        o.put("box", Arrays.asList(m.box.south(), m.box.west(), m.box.north(), m.box.east()));
+        o.put("centre", Arrays.asList(m.box.centreLat(), m.box.centreLon()));
         o.put("cellMetres", m.cell);
         o.put("width", m.width);
         o.put("height", m.height);
@@ -73,9 +74,11 @@ public final class Exports {
         Map<String, Object> legend = new LinkedHashMap<>();
         for (LandClass c : LandClass.values()) legend.put(String.valueOf(c.code), c.name().toLowerCase(java.util.Locale.ROOT));
         o.put("landcover", legend);
-        o.put("files", Map.of("heights", "heights.f32 (little-endian float32 metres, row-major, north row first)",
-                "landcover", "landcover.u8 (one byte per cell, codes in 'landcover')",
-                "features", "features.json (metres from the centre: x east, y north)"));
+        Map<String, Object> files = new LinkedHashMap<>();
+        files.put("heights", "heights.f32 (little-endian float32 metres, row-major, north row first)");
+        files.put("landcover", "landcover.u8 (one byte per cell, codes in 'landcover')");
+        files.put("features", "features.json (metres from the centre: x east, y north)");
+        o.put("files", files);
         o.put("credits", m.credits);
         return o;
     }
@@ -180,7 +183,10 @@ public final class Exports {
             boolean major = "rail".equals(wy.kind()) || ("road".equals(wy.kind()) && wy.type() != null
                     && wy.type().matches("motorway|trunk|primary|secondary|tertiary|unclassified"));
             if (!major || wy.tunnel()) continue;
-            lines.add(Map.of("k", wy.kind(), "p", simplify(wy.line(), m.cell * 2)));
+            Map<String, Object> line = new LinkedHashMap<>();
+            line.put("k", wy.kind());
+            line.put("p", simplify(wy.line(), m.cell * 2));
+            lines.add(line);
         }
         Map<String, Object> o = new LinkedHashMap<>();
         o.put("name", m.name);

@@ -1,8 +1,10 @@
 # RBI Terrain
 
-Real places from open map data, for Minecraft, VRChat worlds and the desktop. See Loch Lomond in 3D at [terrain.etworks.xyz](https://terrain.etworks.xyz/).
+A terrain editor for real and made-up places. It exports to Minecraft, Unity, VRChat, Unreal, Godot, Blender and 3D printers. See Loch Lomond in 3D at [terrain.etworks.xyz](https://terrain.etworks.xyz/).
 
-- [[Command Line|Command-Line]]: build an area today
+- [[The App|The-App]]: making, shaping and exporting land
+- [[Your Own Blocks|Your-Own-Blocks]]: change which blocks are used, or add a game
+- [[Command Line|Command-Line]]: the same from a terminal
 - [[Package Format|Package-Format]]: what's in a .rbiterrain file
 - [[Data and Credits|Data-and-Credits]]: where the data comes from and how to credit it
-- [[Roadmap]]: the desktop app, the Unity tool and the Minecraft mod
+- [[Roadmap]]: what's next

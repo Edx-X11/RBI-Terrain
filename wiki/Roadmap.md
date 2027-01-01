@@ -1,9 +1,10 @@
 # Roadmap
 
-1. **Engine and command line** (here): elevation, OpenStreetMap, land cover, buildings, the .rbiterrain package, previews.
-2. **Desktop app**: a map to pick an area, a 3D preview, exports: Minecraft Java world (region files), Unity package, .rbicrate. E_DX Rose theme, Windows, macOS and Linux.
-3. **Unity tool for VRChat**: an RBI Hub page that imports a .rbiterrain as a Unity Terrain with land cover layers, road and rail meshes, water (UnX City's Neon River for night scenes) and buildings in the UnX City tower stacker style. Areas are baked in the editor: VRChat worlds can't download map data while running, and should stay within a few kilometres.
-4. **Minecraft mod** (Fabric and NeoForge 26.x): a world type that builds the real Earth as you explore, at a chosen scale, with `/rbi goto <place>`.
-5. **More data**: ESA WorldCover land cover, open UK LiDAR, coastlines and sea depth.
+**Here now:** the engine and command line, the app (0.2), and the Unity tool for VRChat worlds.
+
+1. **0.3:** Marshintine worlds, direct Unity and Godot projects, ground cover from ESA WorldCover.
+2. **0.4:** caves and overhangs, Unreal and Roblox projects, stamps to share.
+3. **Minecraft mod:** a world type that builds the real Earth as you explore, at the scale you choose, with `/rbi goto <place>`.
+4. **More data:** open UK LiDAR and sea depth.
 
 Test areas: Loch Lomond (the public one, on the website) and Alexandria, G83.

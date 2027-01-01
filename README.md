@@ -2,39 +2,55 @@
 
 <h1 align="center">RBI Terrain</h1>
 
-<p align="center">Real places from open map data: the hills, lochs, roads and buildings, for Minecraft, VRChat worlds and the desktop.<br>
-<a href="https://terrain.etworks.xyz/"><b>See Loch Lomond in 3D</b></a> · <a href="https://github.com/Edx-X11/RBI-Terrain/wiki">Guide</a></p>
+<p align="center">Shape real places and made-up ones, then take them into Minecraft, Unity, VRChat, Unreal, Godot, Blender or a 3D printer.<br>
+<a href="https://github.com/Edx-X11/RBI-Terrain/releases/latest"><b>Download</b></a> · <a href="https://terrain.etworks.xyz/">See Loch Lomond in 3D</a> · <a href="https://github.com/Edx-X11/RBI-Terrain/wiki">Guide</a></p>
 
 <p align="center">
 <a href="https://github.com/Edx-X11/RBI-Terrain/actions/workflows/ci.yml"><img src="https://github.com/Edx-X11/RBI-Terrain/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-3fa6a0" alt="MIT licence"></a>
-<img src="https://img.shields.io/badge/Java-21-e7a3ad" alt="Java 21">
+<img src="https://img.shields.io/badge/Java-8%20or%20newer-e7a3ad" alt="Java 8 or newer">
 </p>
 
-## What it is
+<p align="center"><img src="site/static/img/app.webp" width="900" alt="RBI Terrain showing a made-up Highland landscape, with sculpting tools on the left and settings on the right"></p>
 
-RBI Terrain fetches open map data for an area and builds it into terrain: a height grid, what covers the ground (water, woods, fields, towns, roads), and the buildings, roads, railways and rivers as shapes in metres. One engine, several places to use it:
+## What it does
 
-| Part | Status |
+- **Start from a real place.** Search, paste a map link or drag the map, and get its hills, lochs, roads and buildings from open map data.
+- **Or make one up.** Highlands, islands, mountains, desert, hills or a blank sheet, weathered by simulated rain.
+- **Shape it.** Raise, lower, smooth, flatten, roughen, rain, scree, terrace, paint, and fill hollows with water.
+- **See it smooth or in blocks**, at any time of day.
+- **Take it with you:**
+
+| For | You get |
 | --- | --- |
-| **rbiterrain-core**: the engine and command line (Java 21, no dependencies) | Here now |
-| **Website**: Loch Lomond in 3D, rebuilt from the live map data every week | Here now |
-| **Desktop app**: pick an area on a map, preview it, export a Minecraft world, a Unity package or an .rbicrate | Next |
-| **Unity tool** for VRChat worlds: import an area as terrain, roads, water and buildings, from the RBI Hub | After the app |
-| **Minecraft mod** (Fabric and NeoForge): walk the real Earth, built as you explore | After that |
+| Minecraft: Java Edition 1.21 and newer | A world for your saves folder, or a `.schem` for WorldEdit |
+| Unity and VRChat | A `.rbiterrain` for the E_DX tool, or height maps |
+| Unreal, Godot, Roblox and others | 16-bit height maps, a colour picture and a mask for each kind of ground |
+| Blender and anything 3D | glTF (`.glb`) or OBJ |
+| A 3D printer | A solid STL with a flat base |
 
-## Try it
+<p align="center"><img src="site/static/img/blocks.webp" width="900" alt="The same kind of landscape shown as blocks, with trees"></p>
 
-Download `rbiterrain-<version>.jar` from [Releases](https://github.com/Edx-X11/RBI-Terrain/releases) (needs Java 21) and run `java -jar rbiterrain-<version>.jar places`. Or build it yourself:
+## Where it runs
+
+Windows 7, 8, 10 and 11 (32-bit and 64-bit), Linux (32-bit, 64-bit and ARM), FreeBSD, and Mac. It draws everything with the processor, so it needs no graphics card or drivers. Get it from [Releases](https://github.com/Edx-X11/RBI-Terrain/releases/latest); the Windows, Mac and 64-bit Linux downloads bring their own Java, and the others use yours (8 or newer).
+
+## From the command line
+
+The same download works in a terminal:
 
 ```
-./gradlew jar
-java -jar rbiterrain-core/build/libs/rbiterrain-core-*.jar places
-java -jar rbiterrain-core/build/libs/rbiterrain-core-*.jar build --place alexandria
-java -jar rbiterrain-core/build/libs/rbiterrain-core-*.jar build --bbox 56.00,-4.60,56.02,-4.56 --name "My bit of the loch"
+rbi-terrain places
+rbi-terrain build --place alexandria
+rbi-terrain make --style islands --km 3 --out isles.rbiterrain
+rbi-terrain export isles.rbiterrain --to minecraft --out ~/.minecraft/saves
 ```
 
-A build writes `NAME.rbiterrain` (the package the Unity tool and the mod read), `NAME-preview.png` (a shaded relief map) and `NAME-web.json` (what the website's 3D view shows). Options: `--cell METRES`, `--max CELLS`, `--out DIR`, `--cache DIR`, `--offline`. The format is described in the [wiki](https://github.com/Edx-X11/RBI-Terrain/wiki/Package-Format).
+More in the [guide](https://github.com/Edx-X11/RBI-Terrain/wiki/Command-Line).
+
+## Next
+
+Exports for Marshintine, caves, and ground cover from satellite maps. After that, a Minecraft mod that builds the real Earth as you walk it. See the [roadmap](https://github.com/Edx-X11/RBI-Terrain/wiki/Roadmap).
 
 ## In Unity (VRChat)
 
@@ -54,11 +70,20 @@ Every file RBI Terrain makes carries these credits, and so do the site, the app 
 Releases are automatic: raising `rbiterrainVersion` in `gradle.properties` on main builds, tests and publishes that version with its changelog notes.
 
 ```
-rbiterrain-core/   the engine: areas, projection, elevation tiles, Overpass, rasterising, exports, CLI; tests
+rbiterrain-core/   the engine: map data, landscapes, sculpting, every export, the command line; tests
+rbiterrain-app/    the window: the 3D view (drawn by the processor), the tools and the dialogs; tests
+packaging/, tools/ the Windows launcher, the Linux and FreeBSD scripts, and what puts the downloads together
 site/              terrain.etworks.xyz (the 3D viewer); Loch Lomond is built into it by the Pages workflow
 wiki/              the GitHub wiki, published on push
 ```
 
-Every push compiles with warnings as errors and runs the tests on made-up data, offline. Inspired by [Arnis](https://github.com/louis-e/arnis), [Tellus](https://github.com/Yucareux/Tellus) and [Terrarium](https://github.com/Gegy/Terrarium); RBI Terrain is its own code.
+Every push compiles for Java 8 with warnings as errors, runs the tests on Java 8 and 21, and starts the app on Windows, Mac and Linux.
+
+```
+./gradlew test jar
+java -jar rbiterrain-app/build/libs/rbi-terrain-*.jar
+```
+
+ Inspired by [Arnis](https://github.com/louis-e/arnis), [Tellus](https://github.com/Yucareux/Tellus) and [Terrarium](https://github.com/Gegy/Terrarium); RBI Terrain is its own code.
 
 Made by Maddie/Matta (E_DX) for RB Industries. MIT licence.

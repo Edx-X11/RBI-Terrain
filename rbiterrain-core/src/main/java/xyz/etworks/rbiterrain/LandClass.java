@@ -11,7 +11,11 @@ public enum LandClass {
     GRASS(0, 0x7fa65a), WATER(1, 0x3f7ea6), WOOD(2, 0x3d6b3a), FARMLAND(3, 0xa7b86a), RESIDENTIAL(4, 0xb7a49b),
     INDUSTRIAL(5, 0x9a8f8f), PARK(6, 0x8cc06e), SAND(7, 0xe0d2a0), ROCK(8, 0x8c8a86), WETLAND(9, 0x6f8f7a),
     HEATH(10, 0x9b7f63), ROAD(11, 0x5b5560), BUILDING(12, 0xc98a7a), RAIL(13, 0x6d6266), PATH(14, 0xc2ab8a),
-    CEMETERY(15, 0x8fa57e);
+    CEMETERY(15, 0x8fa57e), SNOW(16, 0xeef2f6);
+
+    private static final LandClass[] BY_CODE = new LandClass[32];
+
+    static { for (LandClass c : values()) BY_CODE[c.code] = c; }
 
     public final int code;
     public final int rgb;
@@ -19,8 +23,7 @@ public enum LandClass {
     LandClass(int code, int rgb) { this.code = code; this.rgb = rgb; }
 
     public static LandClass of(int code) {
-        for (LandClass c : values()) if (c.code == code) return c;
-        return GRASS;
+        return code >= 0 && code < BY_CODE.length && BY_CODE[code] != null ? BY_CODE[code] : GRASS;
     }
 
     /** The class an OpenStreetMap land feature paints, or null if it doesn't change the ground. */
@@ -32,6 +35,7 @@ public enum LandClass {
             case "scrub": case "heath": case "fell": return HEATH;
             case "grassland": case "meadow": return GRASS;
             case "beach": case "sand": case "shingle": return SAND;
+            case "glacier": return SNOW;
             case "bare_rock": case "scree": case "cliff": case "rock": return ROCK;
             case "wetland": case "marsh": case "bog": return WETLAND;
             default: break;
@@ -57,7 +61,7 @@ public enum LandClass {
     public int layer() {
         switch (this) {
             case RESIDENTIAL: case INDUSTRIAL: case FARMLAND: case CEMETERY: return 0;
-            case GRASS: case PARK: case HEATH: case WOOD: case WETLAND: case SAND: case ROCK: return 1;
+            case GRASS: case PARK: case HEATH: case WOOD: case WETLAND: case SAND: case ROCK: case SNOW: return 1;
             case WATER: return 2;
             case PATH: return 3;
             case RAIL: return 4;

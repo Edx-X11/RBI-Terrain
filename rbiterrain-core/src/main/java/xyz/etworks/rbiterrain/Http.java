@@ -2,17 +2,16 @@
 package xyz.etworks.rbiterrain;
 
 import java.io.IOException;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.time.Duration;
-import java.util.HexFormat;
 import java.util.List;
 
 /**
@@ -23,7 +22,6 @@ public final class Http {
     public static final String USER_AGENT = "RBI-Terrain/" + version() + " (+https://github.com/Edx-X11/RBI-Terrain)";
 
     private final Path cache;
-    private final HttpClient client;
     private final long pauseMs;
     private long last;
     /** When false, only the cache is used (tests, offline builds). */
@@ -33,7 +31,6 @@ public final class Http {
         this.cache = cache;
         this.online = online;
         this.pauseMs = pauseMs;
-        this.client = online ? HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(20)).followRedirects(HttpClient.Redirect.NORMAL).build() : null;
     }
 
     static String version() {
@@ -45,7 +42,9 @@ public final class Http {
         try {
             MessageDigest md = MessageDigest.getInstance("SHA-256");
             for (String p : parts) { md.update(p.getBytes(StandardCharsets.UTF_8)); md.update((byte) 0); }
-            return HexFormat.of().formatHex(md.digest()).substring(0, 32);
+            StringBuilder hex = new StringBuilder();
+            for (byte b : md.digest()) hex.append(String.format("%02x", b & 255));
+            return hex.substring(0, 32);
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         }
@@ -58,6 +57,33 @@ public final class Http {
     /** GETs the first mirror that answers; the body is cached under `kind/key`. */
     public byte[] get(String kind, String key, List<String> urls) throws IOException {
         return fetch(kind, key, urls, null, null);
+    }
+
+    /** The same, but one quick try at each mirror: for a map on the screen, where waiting is worse than a gap. */
+    public byte[] getOnce(String kind, String key, List<String> urls) throws IOException {
+        Path file = cache.resolve(kind).resolve(key);
+        if (Files.isRegularFile(file)) return Files.readAllBytes(file);
+        if (!online) throw new IOException("not in the cache and downloads are off: " + kind + "/" + key);
+        IOException last = null;
+        for (String url : urls)
+            try {
+                Answer r = ask(url, null);
+                if (r.status == 404) throw new NotFound(url);
+                if (r.status == 200) { keep(file, r.body); return r.body; }
+                last = new IOException(url + " answered " + r.status);
+            } catch (NotFound e) {
+                throw e;
+            } catch (IOException e) {
+                last = e;
+            }
+        throw last != null ? last : new IOException("no URL to fetch");
+    }
+
+    private static void keep(Path file, byte[] body) throws IOException {
+        Files.createDirectories(file.getParent());
+        Path tmp = Files.createTempFile(file.getParent(), "get", ".part");
+        Files.write(tmp, body);
+        Files.move(tmp, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
     }
 
     /**
@@ -77,30 +103,27 @@ public final class Http {
         // Every mirror, then all of them again after a rest: public Overpass servers are often busy for a few
         // minutes at a time (504 from all of them at once), and a long build shouldn't fail on one bad patch.
         for (int round = 0; round < ROUNDS; round++) {
+          // No server's name can be found: there's no internet, and waiting won't help.
+          if (round > 0 && lastError instanceof java.net.UnknownHostException) throw new IOException("there's no internet connection", lastError);
           if (round > 0) sleep(ROUND_REST_MS << (round - 1));
           for (String url : urls) {
             for (int attempt = 0; attempt < 3; attempt++) {
                 try {
                     politePause();
-                    HttpRequest.Builder rb = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(180)).header("User-Agent", USER_AGENT);
-                    if (form != null) rb.header("Content-Type", "application/x-www-form-urlencoded").POST(HttpRequest.BodyPublishers.ofString(form));
-                    HttpResponse<byte[]> r = client.send(rb.build(), HttpResponse.BodyHandlers.ofByteArray());
-                    String bad = r.statusCode() == 200 && check != null ? check.apply(r.body()) : null;
+                    Answer r = ask(url, form);
+                    String bad = r.status == 200 && check != null ? check.apply(r.body) : null;
                     if (bad != null) {
                         lastError = new IOException(url + ": " + bad);
                         sleep(15000L << attempt);   // usually "too busy": give it time
                         continue;
                     }
-                    if (r.statusCode() == 200) {
-                        Files.createDirectories(file.getParent());
-                        Path tmp = file.resolveSibling(file.getFileName() + ".part");
-                        Files.write(tmp, r.body());
-                        Files.move(tmp, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-                        return r.body();
+                    if (r.status == 200) {
+                        keep(file, r.body);
+                        return r.body;
                     }
-                    if (r.statusCode() == 404) throw new NotFound(url);
-                    lastError = new IOException(url + " answered " + r.statusCode());
-                    if (r.statusCode() == 429 || r.statusCode() >= 500) sleep(5000L << attempt);
+                    if (r.status == 404) throw new NotFound(url);
+                    lastError = new IOException(url + " answered " + r.status);
+                    if (r.status == 429 || r.status >= 500) sleep(5000L << attempt);
                     else break;
                 } catch (NotFound e) {
                     throw e;
@@ -115,6 +138,49 @@ public final class Http {
           }
         }
         throw lastError != null ? lastError : new IOException("no URL to fetch");
+    }
+
+    private static final class Answer {
+        final int status;
+        final byte[] body;
+
+        Answer(int status, byte[] body) { this.status = status; this.body = body; }
+    }
+
+    /** One request with the class every Java since 1.1 has, so old systems can download too. */
+    private static Answer ask(String url, String form) throws IOException {
+        for (int hop = 0; hop < 6; hop++) {
+            HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+            c.setConnectTimeout(20_000);
+            c.setReadTimeout(180_000);
+            c.setInstanceFollowRedirects(false);
+            c.setRequestProperty("User-Agent", USER_AGENT);
+            if (form != null) {
+                c.setDoOutput(true);
+                c.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
+                try (OutputStream o = c.getOutputStream()) { o.write(form.getBytes(StandardCharsets.UTF_8)); }
+            }
+            int status = c.getResponseCode();
+            String to = c.getHeaderField("Location");
+            if (status >= 301 && status <= 308 && status != 304 && to != null) {
+                String next = new URL(new URL(url), to).toString();
+                if (url.startsWith("https:") && !next.startsWith("https:")) throw new IOException(url + " sent us somewhere that isn't secure");
+                url = next;
+                c.disconnect();
+                continue;
+            }
+            try (InputStream in = status < 400 ? c.getInputStream() : c.getErrorStream()) {
+                return new Answer(status, in == null ? new byte[0] : readAll(in));
+            }
+        }
+        throw new IOException(url + " sent us round in circles");
+    }
+
+    static byte[] readAll(InputStream in) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buf = new byte[65536];
+        for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
+        return out.toByteArray();
     }
 
     private void politePause() throws InterruptedException {
