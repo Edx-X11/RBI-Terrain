@@ -52,7 +52,9 @@ import xyz.etworks.rbiterrain.PictureStamp;
 import xyz.etworks.rbiterrain.Route;
 import xyz.etworks.rbiterrain.Stamp;
 import xyz.etworks.rbiterrain.TerrainBuilder;
+import xyz.etworks.rbiterrain.RobloxModel;
 import xyz.etworks.rbiterrain.TerrainModel;
+import xyz.etworks.rbiterrain.WebPage;
 
 /** The window: tools down the left, the land in the middle, and what the tool does on the right. */
 final class Studio {
@@ -727,6 +729,8 @@ final class Studio {
             case UNITY: to = choose(true, "Export", n + ".rbiterrain", "RBI Terrain files", "rbiterrain"); break;
             case GLB: to = choose(true, "Export", n + ".glb", "glTF models", "glb"); break;
             case OBJ: to = choose(true, "Export", n + ".obj", "OBJ models", "obj"); break;
+            case WEB: to = choose(true, "Export", n + ".html", "Web pages", "html"); break;
+            case ROBLOX: to = choose(true, "Export", n + ".rbxmx", "Roblox models", "rbxmx"); break;
             case STL: to = choose(true, "Export", n + ".stl", "Models for 3D printing", "stl"); break;
             default: to = choose(true, "Export", n + ".png", "Pictures", "png");
         }
@@ -734,7 +738,7 @@ final class Studio {
         view.cancel = null;
         work("Exporting", w.kind == ExportDialog.Kind.WORLD || w.kind == ExportDialog.Kind.SCHEM, stop -> {
             String where = export(now.copy(), w, to, stop);
-            if (where != null) { status.say(where); SwingUtilities.invokeLater(() -> Ui.tell(frame, "Done", where)); }
+            if (where != null) { status.say(where.replaceAll("\\s*\\n\\s*", " ")); SwingUtilities.invokeLater(() -> Ui.tell(frame, "Done", where)); }
         });
     }
 
@@ -766,6 +770,10 @@ final class Studio {
             }
             case GLB: Meshes.glb(m, to, w.points); break;
             case OBJ: Meshes.obj(m, to, w.points); break;
+            case WEB: WebPage.write(m, to, 768); break;
+            case ROBLOX:
+                RobloxModel.write(m, to, w.studs);
+                return "Saved " + to.getFileName() + ". Drag it into Roblox Studio, then run this in the command bar:\n\n" + RobloxModel.COMMAND;
             case STL: Meshes.stl(m, to, 1200, w.mm, w.base, w.tall); break;
             default: ImageIO.write(view.photo(3840, 2160), "png", to.toFile());
         }

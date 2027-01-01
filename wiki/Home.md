@@ -1,6 +1,6 @@
 # RBI Terrain
 
-A terrain editor for real and made-up places. It exports to Minecraft, Unity, VRChat, Unreal, Godot, Blender and 3D printers. See Loch Lomond in 3D at [terrain.etworks.xyz](https://terrain.etworks.xyz/).
+A terrain editor for real and made-up places. It exports to Minecraft, Unity, VRChat, Unreal, Godot, Roblox, Blender, the web and 3D printers. See Loch Lomond in 3D at [terrain.etworks.xyz](https://terrain.etworks.xyz/).
 
 - [[The App|The-App]]: making, shaping and exporting land
 - [[Your Own Blocks|Your-Own-Blocks]]: change which blocks are used, or add a game

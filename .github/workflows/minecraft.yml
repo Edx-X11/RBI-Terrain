@@ -1,0 +1,66 @@
+name: Minecraft check
+
+# Opens an exported world in a real Minecraft server and checks that the game keeps every block. It's started by
+# hand, because running the server means agreeing to Minecraft's licence, and only a person can do that.
+on:
+  workflow_dispatch:
+    inputs:
+      eula:
+        description: 'I have read and agree to the Minecraft EULA (aka.ms/MinecraftEULA)'
+        type: boolean
+        required: true
+        default: false
+      version:
+        description: 'Version of Minecraft, or "latest"'
+        default: latest
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  world:
+    if: inputs.eula
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Make a world with everything in it
+        run: |
+          ./gradlew --no-daemon jar
+          J="java -jar $(ls rbiterrain-core/build/libs/rbiterrain-core-*.jar)"
+          $J make --style highlands --km 0.6 --cells 600 --height 260 --seed 7 --out check.rbiterrain
+          $J export check.rbiterrain --to minecraft --caves --ores --out worlds
+      - name: Get the server from Mojang
+        id: server
+        env:
+          WANT: ${{ inputs.version }}
+        run: |
+          curl -fsS https://piston-meta.mojang.com/mc/game/version_manifest_v2.json > all.json
+          [ "$WANT" = latest ] && WANT=$(jq -r .latest.release all.json)
+          curl -fsS "$(jq -r --arg v "$WANT" '.versions[]|select(.id==$v)|.url' all.json)" > one.json
+          curl -fsS "$(jq -r .downloads.server.url one.json)" -o server.jar
+          echo "$(jq -r .downloads.server.sha1 one.json)  server.jar" | sha1sum -c
+          echo "java=$(jq -r .javaVersion.majorVersion one.json)" >> "$GITHUB_OUTPUT"
+          echo "Minecraft $WANT" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ steps.server.outputs.java }}
+      - name: Open it, save it and compare
+        env:
+          AGREED: ${{ inputs.eula }}
+        run: |
+          mkdir server
+          echo "eula=$AGREED" > server/eula.txt
+          tools/minecraft-check/run.sh worlds/Highlands server.jar server | tee -a "$GITHUB_STEP_SUMMARY"
+      - if: failure()
+        run: tail -200 server/log.txt

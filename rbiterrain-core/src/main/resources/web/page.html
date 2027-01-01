@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RBI Terrain</title>
+<style>
+html, body { margin: 0; height: 100%; background: #6d4f5f linear-gradient(#2a1a26, #a67c8a) fixed; color: #fff4f6; font: 15px/1.5 "Source Sans 3", "Segoe UI", system-ui, sans-serif; overflow: hidden; }
+canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+canvas:active { cursor: grabbing; }
+canvas:focus-visible { outline: 3px solid #e7a3ad; outline-offset: -3px; }
+header { position: fixed; left: 20px; top: 16px; right: 20px; pointer-events: none; text-shadow: 0 1px 6px #1609; }
+h1 { font: 600 clamp(22px, 4vw, 34px)/1.15 Gelasio, Georgia, serif; margin: 0; }
+p { margin: 4px 0 0; color: #f1dfe3; }
+footer { position: fixed; left: 20px; right: 20px; bottom: 12px; display: flex; gap: 16px; align-items: end; justify-content: space-between; }
+details { max-width: 46em; font-size: 13px; color: #f1dfe3; }
+details p { overflow-wrap: anywhere; }
+details { background: #1e1018cc; padding: 8px 14px; border-radius: 10px; }
+details[open] { background: #1e1018e6; }
+summary { cursor: pointer; }
+label { background: #1e1018cc; padding: 8px 14px; border-radius: 10px; white-space: nowrap; }
+input { accent-color: #e7a3ad; vertical-align: middle; width: 110px; }
+#no { position: fixed; inset: 0; display: grid; place-items: center; padding: 30px; text-align: center; }
+#no[hidden] { display: none; }
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0" role="img"></canvas>
+<header><h1 id="name"></h1><p id="size"></p></header>
+<footer><details><summary>About this land</summary><div id="credits"></div></details><label>Height <input id="tall" type="range" min="1" max="4" step="0.1" value="1"></label></footer>
+<div id="no" hidden>This needs a browser that can draw in 3D (WebGL). Yours can't, or it's turned off.</div>
+<script type="application/json" id="land">@LAND@</script>
+<script>
+// Made by RBI Terrain, by Maddie/Matta (E_DX). MIT licence. Everything is in this one file: nothing is downloaded.
+(function () {
+  'use strict';
+  var d = JSON.parse(document.getElementById('land').textContent), $ = function (i) { return document.getElementById(i); };
+  document.title = d.name; $('name').textContent = d.name; $('size').textContent = d.about;
+  $('c').setAttribute('aria-label', 'A 3D model of ' + d.name + '. Drag or use the arrow keys to turn it, and plus and minus to zoom.');
+  d.credits.forEach(function (t) { var p = document.createElement('p'); p.textContent = t; $('credits').appendChild(p); });
+  var c = $('c'), gl = c.getContext('webgl', { antialias: true }) || c.getContext('experimental-webgl');
+  if (!gl || !gl.getExtension('OES_element_index_uint')) { $('no').hidden = false; return; }
+  function bytes(s) { var b = atob(s), o = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) o[i] = b.charCodeAt(i); return o.buffer; }
+  function program(v, f) {
+    var p = gl.createProgram();
+    [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]].forEach(function (x) { var s = gl.createShader(x[0]); gl.shaderSource(s, x[1]); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); });
+    gl.linkProgram(p); return p;
+  }
+  var light = 'uniform vec3 eye; uniform float far; uniform float back; varying vec3 n; varying vec3 w;' +
+    'vec3 lit(vec3 c) { float l = max(dot(normalize(n), normalize(vec3(0.62, 0.66, 0.42))), 0.0); c *= l * vec3(1.02, 0.95, 0.84) + vec3(0.42, 0.43, 0.49); float f = max(0.0, length(eye - w) - back) / far; return mix(c, vec3(0.56, 0.42, 0.48), min(0.75, f * f * 0.3)); }';
+  var vs = 'attribute vec3 p; attribute vec3 q; attribute vec2 t; uniform mat4 m; uniform float tall; varying vec2 uv; varying vec3 n; varying vec3 w;' +
+    'void main() { w = vec3(p.x, p.y * tall, p.z); n = vec3(q.x, q.y / tall, q.z); uv = t; gl_Position = m * vec4(w, 1.0); }';
+  var pg = program(vs, 'precision highp float; varying vec2 uv; uniform sampler2D s; uniform vec3 flatc; uniform float useFlat;' + light + 'void main() { gl_FragColor = vec4(lit(mix(texture2D(s, uv).rgb, flatc, useFlat)), 1.0); }');
+  gl.useProgram(pg);
+  var at = {}; ['p', 'q', 't'].forEach(function (k) { at[k] = gl.getAttribLocation(pg, k); gl.enableVertexAttribArray(at[k]); });
+  var un = {}; ['m', 'tall', 'eye', 'far', 'back', 'flatc', 'useFlat', 's'].forEach(function (k) { un[k] = gl.getUniformLocation(pg, k); });
+  function buffer(data, kind) { var b = gl.createBuffer(); gl.bindBuffer(kind || gl.ARRAY_BUFFER, b); gl.bufferData(kind || gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); return b; }
+  function part(v, i, flat) { return { v: buffer(v), i: buffer(i, gl.ELEMENT_ARRAY_BUFFER), n: i.length, flat: flat }; }
+
+  var W = d.width, H = d.height, raw = new Uint16Array(bytes(d.heights)), hs = new Float32Array(W * H), sx = d.metresWide, sz = d.metresDeep, x, y, k;
+  for (k = 0; k < hs.length; k++) hs[k] = d.low + raw[k] / 65535 * d.span;
+  function high(a, b) { return hs[Math.max(0, Math.min(H - 1, b)) * W + Math.max(0, Math.min(W - 1, a))]; }
+  var v = new Float32Array(W * H * 8), cw = sx / (W - 1), cd = sz / (H - 1);
+  for (y = 0; y < H; y++) for (x = 0; x < W; x++) v.set([x * cw - sx / 2, high(x, y), y * cd - sz / 2, (high(x - 1, y) - high(x + 1, y)) / (2 * cw), 1, (high(x, y - 1) - high(x, y + 1)) / (2 * cd), (x + 0.5) / W, (y + 0.5) / H], (y * W + x) * 8);
+  var ix = new Uint32Array((W - 1) * (H - 1) * 6), j = 0;
+  for (y = 0; y < H - 1; y++) for (x = 0; x < W - 1; x++) { k = y * W + x; ix[j++] = k; ix[j++] = k + W; ix[j++] = k + 1; ix[j++] = k + 1; ix[j++] = k + W; ix[j++] = k + W + 1; }
+  var parts = [part(v, ix, null)];
+  // The cut sides, down to a flat floor.
+  var size = Math.max(sx, sz), floor = d.low - size * 0.035, sv = [], si = [];
+  [[0, 1, 0], [H - 1, 1, 1], [0, 0, 2], [W - 1, 0, 3]].forEach(function (e) {
+    var nn = [[0, 0, -1], [0, 0, 1], [-1, 0, 0], [1, 0, 0]][e[2]], len = e[1] ? W : H;
+    for (var i = 0; i < len; i++) { var a = e[1] ? i : e[0], b = e[1] ? e[0] : i, o = sv.length / 8; sv.push(a * cw - sx / 2, high(a, b), b * cd - sz / 2, nn[0], nn[1], nn[2], 0, 0, a * cw - sx / 2, floor, b * cd - sz / 2, nn[0], nn[1], nn[2], 0, 0); if (i) si.push(o - 2, o - 1, o, o, o - 1, o + 1); }
+  });
+  parts.push(part(new Float32Array(sv), new Uint32Array(si), [0.42, 0.33, 0.35]));
+  if (d.houses) {
+    var hv = new Float32Array(bytes(d.houses)), n = hv.length / 9, bv = new Float32Array(n * 24), bi = new Uint32Array(n * 3);
+    for (k = 0; k < n; k++) {
+      var o = k * 9, ux = hv[o + 3] - hv[o], uy = hv[o + 4] - hv[o + 1], uz = hv[o + 5] - hv[o + 2], wx = hv[o + 6] - hv[o], wy = hv[o + 7] - hv[o + 1], wz = hv[o + 8] - hv[o + 2];
+      for (var q = 0; q < 3; q++) { bv.set([hv[o + q * 3], hv[o + q * 3 + 1], hv[o + q * 3 + 2], uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx, 0, 0], (k * 3 + q) * 8); bi[k * 3 + q] = k * 3 + q; }
+    }
+    parts.push(part(bv, bi, [0.69, 0.57, 0.52]));
+  }
+  var tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, 1, 1, 0, gl.RGB, gl.UNSIGNED_BYTE, new Uint8Array([109, 125, 82]));
+  var img = new Image();
+  img.onload = function () {
+    gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    var two = !(img.width & img.width - 1) && !(img.height & img.height - 1);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, two ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); if (two) gl.generateMipmap(gl.TEXTURE_2D);
+    draw();
+  };
+  img.src = 'data:image/jpeg;base64,' + d.colour;
+
+  var cam = { yaw: 0.42, pitch: 0.58, dist: size * 1.7 * Math.max(1, 1.1 / (window.innerWidth / window.innerHeight)), x: 0, z: 0 }, tall = 1, asked = false;
+  function ground(a, b) { return high(Math.round((a + sx / 2) / cw), Math.round((b + sz / 2) / cd)) * tall; }
+  function draw() { if (!asked) { asked = true; requestAnimationFrame(frame); } }
+  function frame() {
+    asked = false;
+    var r = Math.min(2, window.devicePixelRatio || 1), cwid = Math.round(c.clientWidth * r), chei = Math.round(c.clientHeight * r);
+    if (c.width !== cwid || c.height !== chei) { c.width = cwid; c.height = chei; }
+    gl.viewport(0, 0, cwid, chei); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
+    var ty = (ground(cam.x, cam.z) + d.low * tall) / 2, cp = Math.cos(cam.pitch), ex = cam.x + Math.sin(cam.yaw) * cp * cam.dist, ey = ty + Math.sin(cam.pitch) * cam.dist, ez = cam.z + Math.cos(cam.yaw) * cp * cam.dist;
+    if (Math.abs(ex) < sx / 2 && Math.abs(ez) < sz / 2) ey = Math.max(ey, ground(ex, ez) + cam.dist * 0.04 + 2);
+    var f = [cam.x - ex, ty - ey, cam.z - ez], l = Math.hypot(f[0], f[1], f[2]); f = f.map(function (z) { return z / l; });
+    var s = [-f[2], 0, f[0]], sl = Math.hypot(s[0], s[2]); s = [s[0] / sl, 0, s[2] / sl];
+    var u = [s[1] * f[2] - s[2] * f[1], s[2] * f[0] - s[0] * f[2], s[0] * f[1] - s[1] * f[0]], near = cam.dist * 0.02, far = cam.dist + size * 3, t = 1 / Math.tan(0.37), a = t / (cwid / chei), z1 = (far + near) / (near - far), z2 = 2 * far * near / (near - far);
+    var e = [ex, ey, ez], dot = function (g) { return -(g[0] * e[0] + g[1] * e[1] + g[2] * e[2]); }, fd = -dot(f);
+    gl.uniformMatrix4fv(un.m, false, [s[0] * a, u[0] * t, -f[0] * z1, f[0], s[1] * a, u[1] * t, -f[1] * z1, f[1], s[2] * a, u[2] * t, -f[2] * z1, f[2], dot(s) * a, dot(u) * t, fd * z1 + z2, -fd]);
+    gl.uniform1f(un.tall, tall); gl.uniform3f(un.eye, ex, ey, ez); gl.uniform1f(un.far, size * 2.2); gl.uniform1f(un.back, cam.dist * 0.7); gl.uniform1i(un.s, 0);
+    parts.forEach(function (p) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, p.v); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, p.i);
+      gl.vertexAttribPointer(at.p, 3, gl.FLOAT, false, 32, 0); gl.vertexAttribPointer(at.q, 3, gl.FLOAT, false, 32, 12); gl.vertexAttribPointer(at.t, 2, gl.FLOAT, false, 32, 24);
+      gl.uniform1f(un.useFlat, p.flat ? 1 : 0); if (p.flat) gl.uniform3fv(un.flatc, p.flat);
+      gl.drawElements(gl.TRIANGLES, p.n, gl.UNSIGNED_INT, 0);
+    });
+  }
+  function turn(a, b) { cam.yaw -= a; cam.pitch = Math.max(0.06, Math.min(1.55, cam.pitch + b)); draw(); }
+  function slide(a, b) { var k = cam.dist * 0.0016; cam.x -= (Math.cos(cam.yaw) * a + Math.sin(cam.yaw) * b) * k; cam.z -= (-Math.sin(cam.yaw) * a + Math.cos(cam.yaw) * b) * k; cam.x = Math.max(-sx / 2, Math.min(sx / 2, cam.x)); cam.z = Math.max(-sz / 2, Math.min(sz / 2, cam.z)); draw(); }
+  function zoom(k) { cam.dist = Math.max(size * 0.02, Math.min(size * 3, cam.dist * k)); draw(); }
+  var down = {}, gap = 0;
+  c.addEventListener('pointerdown', function (e) { c.setPointerCapture(e.pointerId); down[e.pointerId] = [e.clientX, e.clientY]; gap = 0; });
+  c.addEventListener('pointermove', function (e) {
+    var w = down[e.pointerId]; if (!w) return;
+    var dx = e.clientX - w[0], dy = e.clientY - w[1], ids = Object.keys(down);
+    down[e.pointerId] = [e.clientX, e.clientY];
+    if (ids.length > 1) { var A = down[ids[0]], B = down[ids[1]], g = Math.hypot(A[0] - B[0], A[1] - B[1]); if (gap) zoom(gap / g); gap = g; slide(dx / 2, dy / 2); }
+    else if (e.shiftKey || e.buttons & 6) slide(dx, dy); else turn(dx * 0.006, dy * 0.005);
+  });
+  ['pointerup', 'pointercancel'].forEach(function (n) { c.addEventListener(n, function (e) { delete down[e.pointerId]; gap = 0; }); });
+  c.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  c.addEventListener('wheel', function (e) { e.preventDefault(); zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * 0.003)); }, { passive: false });
+  c.addEventListener('keydown', function (e) {
+    var k = { ArrowLeft: [0.08, 0], ArrowRight: [-0.08, 0], ArrowUp: [0, 0.06], ArrowDown: [0, -0.06] }[e.key];
+    if (k) { e.preventDefault(); if (e.shiftKey) slide(k[0] * 400, k[1] * 400); else turn(k[0], k[1]); }
+    if (e.key === '+' || e.key === '=') zoom(0.88); if (e.key === '-') zoom(1.14);
+  });
+  $('tall').addEventListener('input', function () { tall = +this.value; draw(); });
+  window.addEventListener('resize', draw);
+  draw();
+})();
+</script>
+</body>
+</html>

@@ -25,7 +25,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - run: ./gradlew --no-daemon jar
       - name: Check the scripts
-        run: shellcheck packaging/unix/rbi-terrain packaging/unix/install.sh tools/package.sh
+        run: shellcheck tools/minecraft-check/run.sh packaging/unix/rbi-terrain packaging/unix/install.sh tools/package.sh
       - name: Try the command line
         run: |
           JAR=$(ls rbiterrain-core/build/libs/rbiterrain-core-*.jar)

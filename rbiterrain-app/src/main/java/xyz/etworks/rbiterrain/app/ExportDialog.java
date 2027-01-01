@@ -10,14 +10,16 @@ import javax.swing.JPanel;
 import xyz.etworks.rbiterrain.BlockPlan;
 import xyz.etworks.rbiterrain.GamePalette;
 import xyz.etworks.rbiterrain.Heightmaps;
+import xyz.etworks.rbiterrain.RobloxModel;
 import xyz.etworks.rbiterrain.TerrainModel;
 
 /** Chooses what to make from the land, and how big. */
 final class ExportDialog {
     enum Kind {
         WORLD("Minecraft world", "Java Edition 1.21 and newer", Icon.BLOCKS), SCHEM("Schematic", "A .schem for WorldEdit and block editors", Icon.BLOCKS),
-        UNITY("Unity and VRChat", "For the RBI Terrain tool in the Creator Companion", Icon.LOOK), GODOT("Godot project", "Godot 4: open it, press play and fly about", Icon.MODEL), HEIGHTS("Height maps", "Unity, Unreal, Roblox and others", Icon.HEIGHT),
-        GLB("3D model, glTF", "Blender, Godot, Unreal and the web, with colours", Icon.MODEL), OBJ("3D model, OBJ", "For everything else", Icon.MODEL),
+        UNITY("Unity and VRChat", "For the tool in the Creator Companion", Icon.LOOK), GODOT("Godot project", "Godot 4: open it, press play and fly about", Icon.MODEL), ROBLOX("Roblox", "Smooth terrain, built with one line in Studio", Icon.BLOCKS),
+        WEB("Web page", "One file to send to anyone: your land in 3D", Icon.WEB), HEIGHTS("Height maps", "Unity, Unreal and others", Icon.HEIGHT),
+        GLB("3D model, glTF", "Blender, Unreal and more, with colours", Icon.MODEL), OBJ("3D model, OBJ", "For everything else", Icon.MODEL),
         STL("3D print", "A solid block with a flat base", Icon.PRINT), PICTURE("Picture", "What you see now, at 4K", Icon.PICTURE);
 
         final String title, about;
@@ -34,7 +36,7 @@ final class ExportDialog {
 
         Wish() { blocks.caves = blocks.ores = true; }
         int points = 1024, size = 1025;
-        double mm = 150, base = 4, tall = 1;
+        double studs = 2048, mm = 150, base = 4, tall = 1;
     }
 
     /** What was chosen last time, so making a second one is quick. */
@@ -132,6 +134,9 @@ final class ExportDialog {
                 options.add(new Ui.Slider("Points along the longest side", 64, Math.max(128, Math.min(2048, most)), Math.min(w.points, most), true, v -> String.format(Locale.ROOT, "%.0f", v), v -> { w.points = (int) v; facts(); }));
                 break;
             }
+            case ROBLOX:
+                options.add(new Ui.Slider("Longest side", 256, 8192, w.studs, true, v -> String.format(Locale.ROOT, "%,.0f studs", v), v -> { w.studs = Math.round(v / 64) * 64; facts(); }));
+                break;
             case STL:
                 options.add(new Ui.Slider("Longest side", 40, 400, w.mm, false, v -> String.format(Locale.ROOT, "%.0f mm", v), v -> { w.mm = Math.round(v); facts(); }));
                 options.add(new Ui.Slider("Base under the lowest ground", 1, 15, w.base, false, v -> String.format(Locale.ROOT, "%.1f mm", v), v -> { w.base = Math.round(v * 2) / 2.0; facts(); }));
@@ -147,6 +152,12 @@ final class ExportDialog {
             default:
         }
         options.add(facts);
+        if (w.kind == Kind.ROBLOX) {
+            JPanel row = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 0, 0));
+            row.setOpaque(false);
+            row.add(new Ui.Button("Copy that line", null, Ui.Look.PLAIN, () -> java.awt.Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new java.awt.datatransfer.StringSelection(RobloxModel.COMMAND), null)));
+            options.add(row);
+        }
         if (!problems.isEmpty() && (w.kind == Kind.WORLD || w.kind == Kind.SCHEM)) options.add(Ui.quiet("Some game files couldn't be used.\n" + String.join("\n", problems)));
         facts();
         options.revalidate();
@@ -172,6 +183,8 @@ final class ExportDialog {
             case UNITY: t = "Saves a .rbiterrain file. In Unity, choose EDX Assets > Terrain > Import Real Place to turn it into a terrain with water and buildings. Add the tool from the E_DX listing in the VRChat Creator Companion."; break;
             case HEIGHTS: t = "Makes a folder with the heights as a 16-bit PNG and a RAW file, a colour picture, a mask for each kind of ground, and a note of the numbers to type into each engine."; break;
             case GODOT: t = "Makes a folder with a whole Godot 4 project: the land with its colours and buildings, solid ground, a sun, a sky and a camera to fly with W A S D. In Godot choose Import and pick its project.godot."; break;
+            case WEB: t = "Saves one web page with the land, its colours" + (m.buildings.isEmpty() ? "" : ", its buildings") + " and its credits inside. It opens in any browser, on a phone too, with no internet. Put it on a website or send it to a friend."; break;
+            case ROBLOX: t = RobloxModel.about(m, w.studs) + "\n\nSaves a model. In Roblox Studio, drag it into your place, open the command bar and run:\n\n" + RobloxModel.COMMAND + "\n\nIt's the ground and water only, without buildings."; break;
             case STL: {
                 double k = w.mm / Math.max(wide, deep);
                 t = String.format(Locale.ROOT, "%.0f × %.0f × %.1f mm.", wide * k, deep * k, w.base + (high - low) * k * w.tall);

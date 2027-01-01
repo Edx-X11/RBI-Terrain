@@ -237,6 +237,46 @@ class GameExportTest {
         assertTrue(Files.exists(dir.resolve("my_land.mtl")) && Files.exists(dir.resolve("my_land-colour.png")));
     }
 
+    @Test void aWebPageHoldsEverythingAndANameCantBreakIt() throws Exception {
+        TerrainModel m = village();
+        m.name = "Ben </script><b>\u201CLomond\u201D";
+        m.credits.add("\u00A9 someone & <i>co</i>");
+        WebPage.write(m, dir.resolve("a.html"), 40);
+        String s = new String(Files.readAllBytes(dir.resolve("a.html")), StandardCharsets.UTF_8);
+        assertFalse(s.contains("@LAND@") || s.contains("src=\"http") || s.contains("Ben </script>"));
+        int at = s.indexOf("id=\"land\">") + 10;
+        Map<?, ?> o = (Map<?, ?>) Json.parse(s.substring(at, s.indexOf("</script>", at)));
+        assertEquals(m.name, o.get("name"));
+        assertTrue(((List<?>) o.get("credits")).contains("\u00A9 someone & <i>co</i>"));
+        ByteBuffer h = ByteBuffer.wrap(java.util.Base64.getDecoder().decode((String) o.get("heights"))).order(ByteOrder.LITTLE_ENDIAN);
+        assertEquals(40 * 40 * 2, h.capacity());
+        double low = ((Number) o.get("low")).doubleValue(), span = ((Number) o.get("span")).doubleValue();
+        assertEquals(m.heightAt(0, 0), low + (h.getShort(0) & 0xffff) / 65535.0 * span, 0.1);
+        assertEquals(m.heightAt(m.width - 1, m.height - 1), low + (h.getShort(40 * 40 * 2 - 2) & 0xffff) / 65535.0 * span, 0.1);
+        assertNotNull(javax.imageio.ImageIO.read(new ByteArrayInputStream(java.util.Base64.getDecoder().decode((String) o.get("colour")))));
+        assertTrue(java.util.Base64.getDecoder().decode((String) o.get("houses")).length % 36 == 0);
+    }
+
+    @Test void aRobloxModelKeepsItsHeightsAndGround() throws Exception {
+        TerrainModel m = village();
+        RobloxModel.write(m, dir.resolve("a.rbxmx"), 4096);
+        org.w3c.dom.NodeList l = javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(dir.resolve("a.rbxmx").toFile()).getElementsByTagName("Item");
+        StringBuilder t = new StringBuilder();
+        for (int i = 1; i < l.getLength() - 1; i++) {
+            org.w3c.dom.NodeList p = ((org.w3c.dom.Element) l.item(i)).getElementsByTagName("string");
+            assertEquals("Land" + i, p.item(0).getTextContent());
+            assertTrue(p.item(1).getTextContent().length() < 200_000);
+            t.append(p.item(1).getTextContent());
+        }
+        int n = m.width * m.height;
+        assertEquals(n * 4, t.length());
+        for (int i = 0; i < n * 2; i++) {
+            int a = t.charAt(i * 2), b = t.charAt(i * 2 + 1), v = (a > 92 ? a - 36 : a - 35) * 90 + (b > 92 ? b - 36 : b - 35);
+            if (i < n) assertEquals(m.heights[i], m.min() + v / 8099.0 * (m.max() - m.min()), 0.05);
+            else assertEquals(m.classAt((i - n) % m.width, (i - n) / m.width).code, v);
+        }
+    }
+
     @Test void heightMapsKeepTheirShape() throws Exception {
         TerrainModel m = village();
         Heightmaps.write(m, dir.resolve("h"), "land", 257);

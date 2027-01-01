@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0 (2027-01-01)
+
+- **Web page:** saves your land as one file that turns in 3D in any browser, on a phone too, with no internet. Send it to a friend or put it on a website.
+- **Roblox:** saves a model that builds your land as smooth terrain, with water and a material for each kind of ground. Drag it into Studio and run one line.
+- `make` takes a `--name`.
+- A check that opens an exported world in a real Minecraft server and compares every block, for anyone working on the code. It's started by hand.
+
 ## 0.4.0 (2027-01-01)
 
 - **Routes:** click along a line to lay a road, a path or a river. Roads are cut and banked so they're never too steep, paths follow the ground, and rivers always run downhill.

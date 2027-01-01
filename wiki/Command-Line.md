@@ -40,6 +40,7 @@ The elevation data is about 25 to 30 m apart in Scotland, so cells finer than th
 | `--rain 0-1` | How weathered it is (default 0.5) |
 | `--cells N` | Heights along each side, 16 to 8192 (default 1024) |
 | `--seed N` | The same number makes the same land |
+| `--name NAME` | What to call it |
 
 ## export: into a game, an engine or a printer
 
@@ -47,12 +48,13 @@ The elevation data is about 25 to 30 m apart in Scotland, so cells finer than th
 
 | Option | What it does |
 | --- | --- |
-| `--to KIND` | `minecraft`, `schem`, `godot`, `glb`, `obj`, `stl` or `heights` |
+| `--to KIND` | `minecraft`, `schem`, `godot`, `roblox`, `web`, `glb`, `obj`, `stl` or `heights` |
 | `--block METRES` | The size of a block (default 1). Land too tall for the game is squashed to fit |
 | `--sea METRES` | The height that becomes the game's sea level |
 | `--game FILE.json` | [[Your own blocks|Your-Own-Blocks]] |
 | `--caves`, `--ores` | Caves underground, and ores in the rock |
 | `--no-trees`, `--no-buildings` | Leave them out |
 | `--points N` | The most points along a model's side (default 1024) |
+| `--studs N` | How long a Roblox land's longest side is (default 2048) |
 | `--size N` | Height map size: 257, 513, 1025, 2049 or 4097 |
 | `--mm N`, `--taller N` | A 3D print's longest side, and how much to stretch its height |

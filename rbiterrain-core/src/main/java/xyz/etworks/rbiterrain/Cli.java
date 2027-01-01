@@ -103,7 +103,7 @@ public final class Cli {
         double km = 4, relief = 500, rain = 0.5;
         int cells = 1024;
         long seed = System.nanoTime() % 1_000_000;
-        String out = null;
+        String out = null, name = null;
         for (int i = 1; i < a.length; i++) {
             switch (a[i]) {
                 case "--style": style = Generator.Style.valueOf(a[++i].toUpperCase(Locale.ROOT)); break;
@@ -112,12 +112,14 @@ public final class Cli {
                 case "--rain": rain = Double.parseDouble(a[++i]); break;
                 case "--cells": cells = Integer.parseInt(a[++i]); break;
                 case "--seed": seed = Long.parseLong(a[++i]); break;
+                case "--name": name = a[++i]; break;
                 case "--out": out = a[++i]; break;
                 default: throw new IllegalArgumentException("unknown option " + a[i]);
             }
         }
         if (cells < 16 || cells > 8192 || !(km > 0)) throw new IllegalArgumentException("--cells must be 16 to 8192, and --km more than 0");
         TerrainModel m = Generator.make(style, cells, km * 1000, relief, rain, seed, (w, p) -> {}, () -> false);
+        if (name != null) m.name = name;
         Path to = Paths.get(out == null ? style.name().toLowerCase(Locale.ROOT) + "-" + seed + ".rbiterrain" : out);
         Exports.writePackage(m, to);
         System.out.println("wrote " + to + " (seed " + seed + ")");
@@ -126,7 +128,7 @@ public final class Cli {
     /** rbiterrain export land.rbiterrain --to minecraft --out ~/.minecraft/saves --block 2 */
     private static void export(String[] a) throws Exception {
         String from = null, to = "minecraft", out = ".", game = null;
-        double block = 1, mm = 150, base = 4, tall = 1;
+        double block = 1, studs = 2048, mm = 150, base = 4, tall = 1;
         Double sea = null;
         int points = 1024, size = 0;
         BlockPlan.Options o = new BlockPlan.Options();
@@ -139,6 +141,7 @@ public final class Cli {
                 case "--sea": sea = Double.parseDouble(a[++i]); break;
                 case "--points": points = Integer.parseInt(a[++i]); break;
                 case "--size": size = Integer.parseInt(a[++i]); break;
+                case "--studs": studs = Double.parseDouble(a[++i]); break;
                 case "--mm": mm = Double.parseDouble(a[++i]); break;
                 case "--taller": tall = Double.parseDouble(a[++i]); break;
                 case "--caves": o.caves = true; break;
@@ -169,8 +172,10 @@ public final class Cli {
             case "obj": Meshes.obj(m, file = dir.resolve(name + ".obj"), points); break;
             case "stl": Meshes.stl(m, file = dir.resolve(name + ".stl"), points, mm, base, tall); break;
             case "godot": GodotProject.write(m, file = dir.resolve(name + "-godot"), points); break;
+            case "web": WebPage.write(m, file = dir.resolve(name + ".html"), Math.min(points, 768)); break;
+            case "roblox": RobloxModel.write(m, file = dir.resolve(name + ".rbxmx"), studs); break;
             case "heights": Heightmaps.write(m, file = dir.resolve(name + "-heights"), name, size > 0 ? size : Heightmaps.sizeFor(m)); break;
-            default: throw new IllegalArgumentException("--to can be minecraft, schem, godot, glb, obj, stl or heights");
+            default: throw new IllegalArgumentException("--to can be minecraft, schem, godot, roblox, web, glb, obj, stl or heights");
         }
         System.out.println("wrote " + file);
     }
@@ -183,9 +188,9 @@ public final class Cli {
                 "  rbiterrain build --place loch-lomond      build one (writes .rbiterrain, a preview PNG and web JSON)",
                 "  rbiterrain build --bbox S,W,N,E --name \"My place\"",
                 "  rbiterrain make --style highlands --km 4    make up a landscape (also --height --rain --cells --seed --out)",
-                "  rbiterrain export FILE --to KIND --out DIR  minecraft, schem, godot, glb, obj, stl or heights",
+                "  rbiterrain export FILE --to KIND --out DIR  minecraft, schem, godot, roblox, web, glb, obj, stl or heights",
                 "",
-                "Export options: --block METRES  --sea METRES  --game FILE.json  --points N  --size N  --mm N  --taller N  --caves  --ores  --no-trees  --no-buildings",
+                "Export options: --block METRES  --sea METRES  --game FILE.json  --points N  --size N  --studs N  --mm N  --taller N  --caves  --ores  --no-trees  --no-buildings",
                 "Build options: --cell METRES  --max CELLS  --out DIR  --cache DIR  --web SIDE  --no-osm  --no-satellite  --offline",
                 "Data: OpenStreetMap (ODbL) and the Terrain Tiles open dataset; credits are written into every export."));
     }
