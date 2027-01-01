@@ -738,7 +738,7 @@ final class Studio {
         view.cancel = null;
         work("Exporting", w.kind == ExportDialog.Kind.WORLD || w.kind == ExportDialog.Kind.SCHEM, stop -> {
             String where = export(now.copy(), w, to, stop);
-            if (where != null) { status.say(where); SwingUtilities.invokeLater(() -> Ui.tell(frame, "Done", where)); }
+            if (where != null) { status.say(where.replaceAll("\\s*\\n\\s*", " ")); SwingUtilities.invokeLater(() -> Ui.tell(frame, "Done", where)); }
         });
     }
 
