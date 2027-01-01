@@ -1,3 +1,3 @@
 rootProject.name = "rbi-terrain"
 
-include("rbiterrain-core")
+include("rbiterrain-core", "rbiterrain-app")

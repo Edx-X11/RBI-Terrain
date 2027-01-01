@@ -1,12 +1,14 @@
 # Command line
 
-Build the jar with `./gradlew jar` (Java 21), then:
+The app's own download is the command line too. On Linux and FreeBSD use `rbi-terrain`; elsewhere use `java -jar RBI-Terrain-<version>.jar`.
 
 ```
-java -jar rbiterrain-core/build/libs/rbiterrain-core-*.jar places
-java -jar rbiterrain-core/build/libs/rbiterrain-core-*.jar build --place loch-lomond
-java -jar rbiterrain-core/build/libs/rbiterrain-core-*.jar build --bbox SOUTH,WEST,NORTH,EAST --name "My place"
+rbi-terrain places
+rbi-terrain build --place loch-lomond
+rbi-terrain build --bbox SOUTH,WEST,NORTH,EAST --name "My place"
 ```
+
+## build: a real place
 
 | Option | What it does |
 | --- | --- |
@@ -23,3 +25,31 @@ java -jar rbiterrain-core/build/libs/rbiterrain-core-*.jar build --bbox SOUTH,WE
 It writes `ID.rbiterrain`, `ID-preview.png` and `ID-web.json`.
 
 The elevation data is about 25 to 30 m apart in Scotland, so cells finer than that are smooth between the data points. Roads, buildings and water come from OpenStreetMap at full detail whatever the cell size.
+
+## make: a made-up landscape
+
+`rbi-terrain make --style islands --km 3 --out isles.rbiterrain`
+
+| Option | What it does |
+| --- | --- |
+| `--style NAME` | `highlands`, `hills`, `mountains`, `islands`, `desert` or `flat` |
+| `--km N` | How wide it is (default 4) |
+| `--height METRES` | Lowest to highest (default 500) |
+| `--rain 0-1` | How weathered it is (default 0.5) |
+| `--cells N` | Heights along each side, 16 to 8192 (default 1024) |
+| `--seed N` | The same number makes the same land |
+
+## export: into a game, an engine or a printer
+
+`rbi-terrain export isles.rbiterrain --to minecraft --out ~/.minecraft/saves --block 2`
+
+| Option | What it does |
+| --- | --- |
+| `--to KIND` | `minecraft`, `schem`, `glb`, `obj`, `stl` or `heights` |
+| `--block METRES` | The size of a block (default 1). Land too tall for the game is squashed to fit |
+| `--sea METRES` | The height that becomes the game's sea level |
+| `--game FILE.json` | [[Your own blocks|Your-Own-Blocks]] |
+| `--no-trees`, `--no-buildings` | Leave them out |
+| `--points N` | The most points along a model's side (default 1024) |
+| `--size N` | Height map size: 257, 513, 1025, 2049 or 4097 |
+| `--mm N`, `--taller N` | A 3D print's longest side, and how much to stretch its height |

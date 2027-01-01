@@ -1,7 +1,7 @@
 name: CI
 
-# Every push and pull request: compile with warnings as errors, run the tests (offline, on made-up data), build the
-# command-line jar and try it, and check the website's files.
+# Every push and pull request: tests on Java 21 and Java 8 (offline, on made-up data), every download made and
+# started, the command line tried, and the website's files checked.
 on:
   push:
     branches: ['**']
@@ -9,7 +9,12 @@ on:
   workflow_dispatch:
 
 jobs:
-  test:
+  package:
+    uses: ./.github/workflows/package.yml
+    with:
+      version: 0.0.1
+
+  cli:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -18,8 +23,9 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
-      - name: Test
-        run: ./gradlew --no-daemon test jar
+      - run: ./gradlew --no-daemon jar
+      - name: Check the scripts
+        run: shellcheck packaging/unix/rbi-terrain packaging/unix/install.sh tools/package.sh
       - name: Try the command line
         run: |
           JAR=$(ls rbiterrain-core/build/libs/rbiterrain-core-*.jar)

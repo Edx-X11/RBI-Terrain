@@ -20,6 +20,21 @@ public final class Cli {
     private Cli() {}
 
     public static void main(String[] args) throws Exception {
+        try {
+            run(args);
+        } catch (java.nio.file.NoSuchFileException e) {
+            System.err.println("rbiterrain: can't find " + e.getMessage());
+            System.exit(1);
+        } catch (IllegalArgumentException | java.io.IOException e) {
+            System.err.println("rbiterrain: " + e.getMessage());
+            System.exit(1);
+        } catch (ArrayIndexOutOfBoundsException e) {
+            System.err.println("rbiterrain: the last option needs a value");
+            System.exit(1);
+        }
+    }
+
+    private static void run(String[] args) throws Exception {
         if (args.length == 0 || args[0].equals("--help") || args[0].equals("-h")) { help(); return; }
         switch (args[0]) {
             case "places": {
@@ -27,7 +42,10 @@ public final class Cli {
                     System.out.printf(Locale.ROOT, "%-12s %-18s %.1f x %.1f km  %s%n", p.id(), p.name(), p.box().widthMetres() / 1000, p.box().heightMetres() / 1000, p.about());
                 break;
             }
+            case "--version": System.out.println("RBI Terrain " + Http.version()); break;
             case "build": build(args); break;
+            case "make": make(args); break;
+            case "export": export(args); break;
             default: { System.err.println("unknown command: " + args[0]); help(); System.exit(2); } break;
         }
     }
@@ -77,6 +95,81 @@ public final class Cli {
         for (String c : m.credits) System.out.println("  " + c);
     }
 
+    /** rbiterrain make --style highlands --km 4 --out land.rbiterrain */
+    private static void make(String[] a) throws Exception {
+        Generator.Style style = Generator.Style.HIGHLANDS;
+        double km = 4, relief = 500, rain = 0.5;
+        int cells = 1024;
+        long seed = System.nanoTime() % 1_000_000;
+        String out = null;
+        for (int i = 1; i < a.length; i++) {
+            switch (a[i]) {
+                case "--style": style = Generator.Style.valueOf(a[++i].toUpperCase(Locale.ROOT)); break;
+                case "--km": km = Double.parseDouble(a[++i]); break;
+                case "--height": relief = Double.parseDouble(a[++i]); break;
+                case "--rain": rain = Double.parseDouble(a[++i]); break;
+                case "--cells": cells = Integer.parseInt(a[++i]); break;
+                case "--seed": seed = Long.parseLong(a[++i]); break;
+                case "--out": out = a[++i]; break;
+                default: throw new IllegalArgumentException("unknown option " + a[i]);
+            }
+        }
+        if (cells < 16 || cells > 8192 || !(km > 0)) throw new IllegalArgumentException("--cells must be 16 to 8192, and --km more than 0");
+        TerrainModel m = Generator.make(style, cells, km * 1000, relief, rain, seed, (w, p) -> {}, () -> false);
+        Path to = Paths.get(out == null ? style.name().toLowerCase(Locale.ROOT) + "-" + seed + ".rbiterrain" : out);
+        Exports.writePackage(m, to);
+        System.out.println("wrote " + to + " (seed " + seed + ")");
+    }
+
+    /** rbiterrain export land.rbiterrain --to minecraft --out ~/.minecraft/saves --block 2 */
+    private static void export(String[] a) throws Exception {
+        String from = null, to = "minecraft", out = ".", game = null;
+        double block = 1, mm = 150, base = 4, tall = 1;
+        Double sea = null;
+        int points = 1024, size = 0;
+        BlockPlan.Options o = new BlockPlan.Options();
+        for (int i = 1; i < a.length; i++) {
+            switch (a[i]) {
+                case "--to": to = a[++i]; break;
+                case "--out": out = a[++i]; break;
+                case "--game": game = a[++i]; break;
+                case "--block": block = Double.parseDouble(a[++i]); break;
+                case "--sea": sea = Double.parseDouble(a[++i]); break;
+                case "--points": points = Integer.parseInt(a[++i]); break;
+                case "--size": size = Integer.parseInt(a[++i]); break;
+                case "--mm": mm = Double.parseDouble(a[++i]); break;
+                case "--taller": tall = Double.parseDouble(a[++i]); break;
+                case "--no-trees": o.trees = false; break;
+                case "--no-buildings": o.buildings = false; break;
+                default:
+                    if (from != null || a[i].startsWith("--")) throw new IllegalArgumentException("unknown option " + a[i]);
+                    from = a[i];
+            }
+        }
+        if (from == null) throw new IllegalArgumentException("which .rbiterrain file?");
+        if (!(block > 0)) throw new IllegalArgumentException("--block must be more than 0");
+        TerrainModel m = PackageReader.read(Paths.get(from));
+        Path dir = Paths.get(out);
+        Files.createDirectories(dir);
+        String name = m.name.replaceAll("[^\\p{L}\\p{N}]+", "-").replaceAll("^-|-$", "");
+        GamePalette g = game == null ? GamePalette.minecraft() : GamePalette.parse(new String(Files.readAllBytes(Paths.get(game)), StandardCharsets.UTF_8));
+        o.metresPerBlock = block;
+        o.seaMetres = sea == null ? BlockPlan.seaFor(m) : sea;
+        double need = BlockPlan.fit(m, o.seaMetres, g);
+        if (need > block && (to.equals("minecraft") || to.equals("schem"))) { o.metresPerBlockUp = need; System.out.printf(Locale.ROOT, "the height is squashed to %.0f%% to fit the game%n", block / need * 100); }
+        Path file;
+        switch (to) {
+            case "minecraft": file = MinecraftWorld.write(new BlockPlan(m, o, g), g, m.name, dir, p -> {}, () -> false); break;
+            case "schem": MinecraftWorld.schem(new BlockPlan(m, o, g), g, file = dir.resolve(name + ".schem"), p -> {}, () -> false); break;
+            case "glb": Meshes.glb(m, file = dir.resolve(name + ".glb"), points); break;
+            case "obj": Meshes.obj(m, file = dir.resolve(name + ".obj"), points); break;
+            case "stl": Meshes.stl(m, file = dir.resolve(name + ".stl"), points, mm, base, tall); break;
+            case "heights": Heightmaps.write(m, file = dir.resolve(name + "-heights"), name, size > 0 ? size : Heightmaps.sizeFor(m)); break;
+            default: throw new IllegalArgumentException("--to can be minecraft, schem, glb, obj, stl or heights");
+        }
+        System.out.println("wrote " + file);
+    }
+
     private static void help() {
         System.out.println(String.join("\n",
                 "RBI Terrain: real places from open map data.",
@@ -84,8 +177,11 @@ public final class Cli {
                 "  rbiterrain places                         the ready-made areas",
                 "  rbiterrain build --place loch-lomond      build one (writes .rbiterrain, a preview PNG and web JSON)",
                 "  rbiterrain build --bbox S,W,N,E --name \"My place\"",
+                "  rbiterrain make --style highlands --km 4    make up a landscape (also --height --rain --cells --seed --out)",
+                "  rbiterrain export FILE --to KIND --out DIR  minecraft, schem, glb, obj, stl or heights",
                 "",
-                "Options: --cell METRES  --max CELLS  --out DIR  --cache DIR  --web SIDE  --offline",
+                "Export options: --block METRES  --sea METRES  --game FILE.json  --points N  --size N  --mm N  --taller N  --no-trees  --no-buildings",
+                "Build options: --cell METRES  --max CELLS  --out DIR  --cache DIR  --web SIDE  --offline",
                 "Data: OpenStreetMap (ODbL) and the Terrain Tiles open dataset; credits are written into every export."));
     }
 }

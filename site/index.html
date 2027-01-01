@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RBI Terrain: real places from open map data, for Minecraft, VRChat and your desktop</title>
-<meta name="description" content="RBI Terrain by E_DX builds real places from open map data (OpenStreetMap and open elevation): the hills, lochs, roads and buildings, for Minecraft, VRChat worlds in Unity, and a desktop app. Try Loch Lomond in 3D.">
+<title>RBI Terrain: a terrain editor for real and made-up places</title>
+<meta name="description" content="RBI Terrain by E_DX is a free terrain editor for Windows, Mac, Linux and FreeBSD. Start from a real place or make one up, shape it, and export to Minecraft, Unity, VRChat, Unreal, Godot, Blender or a 3D printer.">
 <meta name="theme-color" content="#0f080c" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#efe2e5" media="(prefers-color-scheme: light)">
 <script>try{var t=localStorage.getItem('edx-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="canonical" href="https://terrain.etworks.xyz/">
 <meta property="og:title" content="RBI Terrain">
-<meta property="og:description" content="Real places from open map data, for Minecraft, VRChat and your desktop. Loch Lomond in 3D.">
+<meta property="og:description" content="A free terrain editor: start from a real place or make one up, shape it, and take it into Minecraft, Unity, Unreal, Blender or a 3D printer.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="RBI Terrain">
 <meta property="og:url" content="https://terrain.etworks.xyz/">
@@ -31,7 +31,7 @@
  "@type": "SoftwareSourceCode",
  "@id": "https://terrain.etworks.xyz/#app",
  "name": "RBI Terrain",
- "description": "Builds real places from open map data (OpenStreetMap and open elevation tiles) for Minecraft, VRChat worlds in Unity and a desktop app.",
+ "description": "A terrain editor for real and made-up places, with exports for Minecraft, Unity, VRChat, Unreal, Godot, Blender and 3D printers.",
  "url": "https://terrain.etworks.xyz/",
  "codeRepository": "https://github.com/Edx-X11/RBI-Terrain",
  "programmingLanguage": ["Java"],
@@ -53,7 +53,7 @@
   <div class="top-right">
   <nav aria-label="Site">
     <a href="#try">Loch Lomond</a>
-    <a href="#how">How it works</a>
+    <a href="#app">The app</a>
     <a class="wide" href="#data">The data</a>
     <a href="https://github.com/Edx-X11/RBI-Terrain/wiki">Guide</a>
     <a href="https://github.com/Edx-X11/RBI-Terrain">GitHub</a>
@@ -67,7 +67,7 @@
 <section class="terrain-hero" id="try" aria-labelledby="hero-title">
   <div class="hero-text">
     <h1 id="hero-title">Loch Lomond, from the map data up.</h1>
-    <p class="lede">RBI Terrain builds real places from open map data: the hills, the lochs, the roads and the buildings. This is the whole loch, Balloch to Ardlui, built by the same engine that will make it for Minecraft, VRChat worlds and the desktop app. Drag to turn it, scroll or pinch to zoom.</p>
+    <p class="lede">RBI Terrain builds real places from open map data: the hills, the lochs, the roads and the buildings. This is the whole loch, Balloch to Ardlui, built by the same engine that's inside the app. Drag to turn it, scroll or pinch to zoom.</p>
     <div class="controls" role="group" aria-label="View">
       <label>Height <input type="range" id="exag" min="1" max="4" step="0.25" value="2" aria-describedby="exag-out"> <output id="exag-out">2&times;</output></label>
       <button class="btn btn-small btn-quiet" type="button" id="reset">Reset view</button>
@@ -82,15 +82,19 @@
   </figure>
 </section>
 
-<section class="block" id="how" aria-labelledby="how-title">
-  <h2 id="how-title">One engine, three places to use it</h2>
-  <p class="intro">The same engine fetches the data and builds the terrain, so a place comes out the same wherever you use it.</p>
-  <div class="cards">
-    <div class="card eco" style="--c:#e7a3ad"><h3>Desktop app</h3><p>Pick an area on a map, see it in 3D, then export it: a Minecraft world, a package for Unity, or an .rbicrate. <em>Coming next.</em></p></div>
-    <div class="card eco" style="--c:#3fa6a0"><h3>VRChat worlds</h3><p>An RBI Hub tool in Unity turns an area into terrain, roads, water and buildings, ready for UnX City, Punked and Weathered materials. <em>After the app.</em></p></div>
-    <div class="card eco" style="--c:#8fd6a5"><h3>Minecraft</h3><p>A world type for Fabric and NeoForge: walk the real Earth at the scale you choose, built as you explore. <em>After that.</em></p></div>
-    <div class="card eco" style="--c:#f2c46a"><h3>Command line, today</h3><p><code>rbiterrain build --place loch-lomond</code> writes the area as a <code>.rbiterrain</code> package, a preview image and the data this page shows.</p></div>
-  </div>
+<section class="block" id="app" aria-labelledby="app-title">
+  <h2 id="app-title">Shape any land, real or made up</h2>
+  <p class="intro">Get a place from the map or let the app make one up. Raise hills, carve glens, let the rain wash gullies, fill a loch. Then take it into a game, an engine or a 3D printer.</p>
+  <p><a class="btn btn-primary" href="https://github.com/Edx-X11/RBI-Terrain/releases/latest">Download RBI Terrain</a></p>
+  <p class="fine">Free. Windows 7 to 11, Mac, Linux and FreeBSD, 32-bit and 64-bit. No graphics card needed.</p>
+  <figure class="shot"><img src="static/img/app.webp" width="1360" height="830" loading="lazy" alt="RBI Terrain showing a made-up Highland landscape, with sculpting tools on the left and settings on the right"></figure>
+  <figure class="shot"><img src="static/img/blocks.webp" width="1360" height="830" loading="lazy" alt="The blocks view: a wooded hillside made of cubes, close up"><figcaption>The blocks view shows what a Minecraft export will look like.</figcaption></figure>
+  <ul class="ticks">
+    <li><strong>Minecraft:</strong> a whole world for your saves folder, or a schematic.</li>
+    <li><strong>Unity, VRChat, Unreal, Godot and Roblox:</strong> height maps with masks, and a tool for VRChat worlds in the Creator Companion.</li>
+    <li><strong>Blender and the web:</strong> glTF and OBJ models with their colours.</li>
+    <li><strong>3D printers:</strong> a solid block of anywhere, with a flat base.</li>
+  </ul>
 </section>
 
 <section class="block" id="data" aria-labelledby="data-title">
