@@ -57,7 +57,7 @@ jobs:
       - name: Get Ben Lomond and part of the loch, on Java 8
         run: |
           J="$JAVA_HOME_8_X64/bin/java -jar $(ls rbiterrain-app/build/libs/rbi-terrain-*.jar)"
-          $J build --bbox 56.160,-4.700,56.215,-4.590 --name "Ben Lomond" --max 768 --out live | tee log.txt
+          $J build --bbox 56.160,-4.700,56.215,-4.590 --name "Ben Lomond" --max 768 --no-lidar --out live | tee log.txt
           unzip -p live/ben-lomond.rbiterrain landcover.u8 | od -An -v -tu1 -w1 | sort | uniq -c | sort -rn
           $J export live/ben-lomond.rbiterrain --to minecraft --out live/world --block 4
           test -f live/world/"Ben Lomond"/level.dat
