@@ -16,7 +16,7 @@ import xyz.etworks.rbiterrain.TerrainModel;
 final class ExportDialog {
     enum Kind {
         WORLD("Minecraft world", "Java Edition 1.21 and newer", Icon.BLOCKS), SCHEM("Schematic", "A .schem for WorldEdit and block editors", Icon.BLOCKS),
-        UNITY("Unity and VRChat", "For the RBI Terrain tool in the Creator Companion", Icon.LOOK), HEIGHTS("Height maps", "Unity, Unreal, Godot, Roblox and others", Icon.HEIGHT),
+        UNITY("Unity and VRChat", "For the RBI Terrain tool in the Creator Companion", Icon.LOOK), GODOT("Godot project", "Godot 4: open it, press play and fly about", Icon.MODEL), HEIGHTS("Height maps", "Unity, Unreal, Roblox and others", Icon.HEIGHT),
         GLB("3D model, glTF", "Blender, Godot, Unreal and the web, with colours", Icon.MODEL), OBJ("3D model, OBJ", "For everything else", Icon.MODEL),
         STL("3D print", "A solid block with a flat base", Icon.PRINT), PICTURE("Picture", "What you see now, at 4K", Icon.PICTURE);
 
@@ -31,6 +31,8 @@ final class ExportDialog {
         BlockPlan.Options blocks = new BlockPlan.Options();
         GamePalette game;
         boolean fit = true;
+
+        Wish() { blocks.caves = blocks.ores = true; }
         int points = 1024, size = 1025;
         double mm = 150, base = 4, tall = 1;
     }
@@ -90,7 +92,7 @@ final class ExportDialog {
         all.add(Ui.scroll(Ui.pad(options, 24, 14, 10, 24)));
         all.add(Ui.pad(foot, 10, 10, 16, 16), BorderLayout.SOUTH);
         fill(games, problems);
-        d[0] = Ui.dialog(s.frame, "Export", all, 800, 610);
+        d[0] = Ui.dialog(s.frame, "Export", all, 800, 660);
         d[0].setVisible(true);
         settle(w, m);
         studio.view.blockSize(w.blocks.metresPerBlock, w.blocks.metresPerBlockUp, w.blocks.seaMetres, w.game);
@@ -117,11 +119,15 @@ final class ExportDialog {
                 options.add(new Ui.Slider("Size of a block", 0.25, 50, w.blocks.metresPerBlock, true, v -> String.format(Locale.ROOT, "%.2f m", v), v -> { w.blocks.metresPerBlock = Math.max(0.25, Math.round(v * 4) / 4.0); facts(); }));
                 options.add(new Ui.Slider("Sea level is at", Math.min(-50, Math.floor(low)), Math.max(50, Math.ceil(high)), w.blocks.seaMetres, false, v -> String.format(Locale.ROOT, "%.0f m", v), v -> { w.blocks.seaMetres = Math.round(v); facts(); }));
                 options.add(new Ui.Check("Squash the height if it doesn't fit", w.fit, v -> { w.fit = v; facts(); }));
+                if (w.kind == Kind.WORLD) {
+                    options.add(new Ui.Check("Caves", w.blocks.caves, v -> w.blocks.caves = v));
+                    options.add(new Ui.Check("Ores", w.blocks.ores, v -> w.blocks.ores = v));
+                }
                 options.add(new Ui.Check("Trees and plants", w.blocks.trees, v -> w.blocks.trees = v));
                 if (!m.buildings.isEmpty()) options.add(new Ui.Check("Buildings", w.blocks.buildings, v -> w.blocks.buildings = v));
                 break;
             }
-            case GLB: case OBJ: {
+            case GLB: case OBJ: case GODOT: {
                 int most = Math.max(m.width, m.height);
                 options.add(new Ui.Slider("Points along the longest side", 64, Math.max(128, Math.min(2048, most)), Math.min(w.points, most), true, v -> String.format(Locale.ROOT, "%.0f", v), v -> { w.points = (int) v; facts(); }));
                 break;
@@ -165,6 +171,7 @@ final class ExportDialog {
             }
             case UNITY: t = "Saves a .rbiterrain file. In Unity, choose EDX Assets > Terrain > Import Real Place to turn it into a terrain with water and buildings. Add the tool from the E_DX listing in the VRChat Creator Companion."; break;
             case HEIGHTS: t = "Makes a folder with the heights as a 16-bit PNG and a RAW file, a colour picture, a mask for each kind of ground, and a note of the numbers to type into each engine."; break;
+            case GODOT: t = "Makes a folder with a whole Godot 4 project: the land with its colours and buildings, solid ground, a sun, a sky and a camera to fly with W A S D. In Godot choose Import and pick its project.godot."; break;
             case STL: {
                 double k = w.mm / Math.max(wide, deep);
                 t = String.format(Locale.ROOT, "%.0f × %.0f × %.1f mm.", wide * k, deep * k, w.base + (high - low) * k * w.tall);

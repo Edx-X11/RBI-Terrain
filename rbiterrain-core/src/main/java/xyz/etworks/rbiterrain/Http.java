@@ -79,6 +79,30 @@ public final class Http {
         throw last != null ? last : new IOException("no URL to fetch");
     }
 
+    /** Part of a big file, kept like everything else. Tried a few times, then given up on. */
+    public byte[] range(String kind, String url, long from, int n) throws IOException {
+        Path file = cache.resolve(kind).resolve(key(url, from + "+" + n));
+        if (Files.isRegularFile(file)) return Files.readAllBytes(file);
+        if (!online) throw new IOException("not in the cache and downloads are off: " + url);
+        IOException last = null;
+        for (int attempt = 0; attempt < 3; attempt++)
+            try {
+                if (attempt > 0) Thread.sleep(1500L << attempt);
+                Answer r = ask(url, null, "bytes=" + from + "-" + (from + n - 1));
+                if (r.status == 404 || r.status == 403) throw new NotFound(url);   // S3 says 403 for files that aren't there
+                if (r.status == 206) { keep(file, r.body); return r.body; }
+                last = new IOException(url + " answered " + r.status);
+            } catch (NotFound e) {
+                throw e;
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IOException("interrupted", e);
+            } catch (IOException e) {
+                last = e;
+            }
+        throw last;
+    }
+
     private static void keep(Path file, byte[] body) throws IOException {
         Files.createDirectories(file.getParent());
         Path tmp = Files.createTempFile(file.getParent(), "get", ".part");
@@ -148,13 +172,16 @@ public final class Http {
     }
 
     /** One request with the class every Java since 1.1 has, so old systems can download too. */
-    private static Answer ask(String url, String form) throws IOException {
+    private static Answer ask(String url, String form) throws IOException { return ask(url, form, null); }
+
+    private static Answer ask(String url, String form, String range) throws IOException {
         for (int hop = 0; hop < 6; hop++) {
             HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
             c.setConnectTimeout(20_000);
             c.setReadTimeout(180_000);
             c.setInstanceFollowRedirects(false);
             c.setRequestProperty("User-Agent", USER_AGENT);
+            if (range != null) c.setRequestProperty("Range", range);
             if (form != null) {
                 c.setDoOutput(true);
                 c.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
@@ -169,6 +196,8 @@ public final class Http {
                 c.disconnect();
                 continue;
             }
+            // A server that ignores the range would send the whole file, which can be gigabytes.
+            if (range != null && status == 200) { c.disconnect(); return new Answer(status, new byte[0]); }
             try (InputStream in = status < 400 ? c.getInputStream() : c.getErrorStream()) {
                 return new Answer(status, in == null ? new byte[0] : readAll(in));
             }

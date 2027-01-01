@@ -16,30 +16,6 @@ import xyz.etworks.rbiterrain.TerrainModel;
 final class Scene {
     static final int CHUNK = 32;
 
-    /** Quieter colours than the flat map's, since sunlight is added on top. */
-    static int natural(LandClass c) {
-        switch (c) {
-            case GRASS: return 0x6d7d52;
-            case WATER: return 0x3a6a86;
-            case WOOD: return 0x3f5a3b;
-            case FARMLAND: return 0xa09a5f;
-            case RESIDENTIAL: return 0x8d8875;
-            case INDUSTRIAL: return 0x85808a;
-            case PARK: return 0x668a4c;
-            case SAND: return 0xcbb78a;
-            case ROCK: return 0x847d78;
-            case WETLAND: return 0x6a7a5c;
-            case HEATH: return 0x7c6156;
-            case ROAD: return 0x595660;
-            case BUILDING: return 0x8a7570;
-            case RAIL: return 0x6d625e;
-            case PATH: return 0xa08c6b;
-            case CEMETERY: return 0x6b7f58;
-            case SNOW: return 0xdfe5ec;
-            default: return c.rgb;
-        }
-    }
-
     final TerrainModel m;
     final int w, h, across, down;
     final float[] low, high;            // each chunk's height range
@@ -131,7 +107,7 @@ final class Scene {
             double bend = (v * 4 - at(x - 4, y) - at(x + 4, y) - at(x, y - 4) - at(x, y + 4)) * k * 0.05;
             double soft = Math.max(0, Math.min(1, 1 - shadow[i] * stretch / (m.cell * 0.9)));
             double grain, r, g, b;
-            int rgb = natural(c);
+            int rgb = c.natural();
             r = rgb >> 16 & 255;
             g = rgb >> 8 & 255;
             b = rgb & 255;

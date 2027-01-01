@@ -13,7 +13,9 @@ public final class App {
     private App() {}
 
     public static void main(String[] args) throws Exception {
-        if (args.length > 0 && !Files.exists(Paths.get(args[0]))) { Cli.main(args); return; }
+        if (args.length > 0 && args[0].startsWith("file:")) args[0] = Paths.get(java.net.URI.create(args[0])).toString();   // how some file managers say it
+        PlaceLink link = args.length > 0 ? PlaceLink.parse(args[0]) : null;
+        if (args.length > 0 && link == null && !Files.exists(Paths.get(args[0]))) { Cli.main(args); return; }
         // Bare desktops don't tell Java to smooth its letters.
         if (System.getProperty("awt.useSystemAAFontSettings") == null && System.getenv("XDG_CURRENT_DESKTOP") == null && java.io.File.separatorChar == '/') System.setProperty("awt.useSystemAAFontSettings", "on");
         if (java.awt.GraphicsEnvironment.isHeadless()) {
@@ -23,13 +25,16 @@ public final class App {
         }
         System.setProperty("apple.laf.useScreenMenuBar", "true");
         System.setProperty("apple.awt.application.name", "RBI Terrain");
-        Path open = args.length > 0 ? Paths.get(args[0]).toAbsolutePath() : null;
+        Path open = args.length > 0 && link == null ? Paths.get(args[0]).toAbsolutePath() : null;
         SwingUtilities.invokeLater(() -> {
             try { UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName()); } catch (Exception e) { /* Java's own look will do for the file windows */ }
             Theme.load();
             Studio s = new Studio();
             s.frame.setVisible(true);
+            MacFiles.listen(s);
             if (open != null) { s.open(open); return; }
+            if (s.recover()) return;
+            if (link != null) { s.realPlace(link); return; }
             NewDialog.Wish w = new NewDialog.Wish();
             w.cells = 768;
             s.make(w);

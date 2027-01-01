@@ -26,6 +26,9 @@ import xyz.etworks.rbiterrain.GamePalette;
 import xyz.etworks.rbiterrain.History;
 import xyz.etworks.rbiterrain.LandClass;
 import xyz.etworks.rbiterrain.Meshes;
+import xyz.etworks.rbiterrain.PictureStamp;
+import xyz.etworks.rbiterrain.Route;
+import xyz.etworks.rbiterrain.Stamp;
 import xyz.etworks.rbiterrain.TerrainModel;
 
 /**
@@ -38,6 +41,17 @@ final class Viewport extends JComponent {
     boolean waterTool;
     final Brush.Stroke brush = new Brush.Stroke();
     double waterRise = 2;
+    boolean stampTool;
+    /** A stamp from a picture, or null to use the built-in one. */
+    PictureStamp picture;
+    /** Set while the next click copies land instead of stamping it. Given the middle, in cells. */
+    Consumer<double[]> copying;
+    boolean routeTool;
+    Route route = Route.ROAD;
+    double routeMetres = 12;
+    final java.util.List<double[]> routePoints = new java.util.ArrayList<>();
+    Stamp stamp = Stamp.PEAK;
+    double stampRadius = 110, stampHeight = 250, stampTurn = 30;
 
     volatile TerrainModel model;
     private volatile Scene scene;
@@ -205,6 +219,7 @@ final class Viewport extends JComponent {
             if (old != null) { s.hour = old.hour; s.stretch = old.stretch; s.trees = old.trees; s.buildings = old.buildings; s.contours = old.contours; s.light(); }
             double tall = Math.max(1, m.max() - m.min());
             for (double step : new double[] { 1, 2, 5, 10, 20, 50, 100, 200, 500 }) { renderer.contourStep = (float) step; if (tall / step <= 24) break; }
+            SwingUtilities.invokeLater(routePoints::clear);
             history = new History(m, Math.max(64L << 20, Runtime.getRuntime().maxMemory() / 5));
             model = m;
             scene = s;
@@ -259,6 +274,8 @@ final class Viewport extends JComponent {
     boolean coarserBlocks() { TerrainModel m = model; return m != null && Math.sqrt(m.width * m.cell * m.height * m.cell / 1_600_000) > blockMetres * 1.01; }
 
     GamePalette game() { return game; }
+
+    boolean stroking() { return pressing; }
 
     void undo() { later(() -> { if (history != null && !pressing && history.undo()) { settle(); told(); } }); }
     void redo() { later(() -> { if (history != null && !pressing && history.redo()) { settle(); told(); } }); }
@@ -322,6 +339,13 @@ final class Viewport extends JComponent {
             boolean left = SwingUtilities.isLeftMouseButton(e) && !e.isControlDown() && !e.isAltDown();
             sliding = SwingUtilities.isMiddleMouseButton(e) || !left && e.isShiftDown() || left && e.isShiftDown() && tool == null;
             if (left && waterTool) { fillAt(e); return; }
+            if (left && stampTool) { stampAt(e); return; }
+            if (left && routeTool) {
+                aim(e);
+                if (brushAt == null) return;
+                if (e.getClickCount() > 1) finishRoute(); else { routePoints.add(brushAt.clone()); repaint(); }
+                return;
+            }
             sculpting = left && tool != null && model != null;
             orbiting = !sliding && !sculpting;
             if (sculpting) {
@@ -402,6 +426,25 @@ final class Viewport extends JComponent {
             repaint();
         }
 
+        private void stampAt(MouseEvent e) {
+            aim(e);
+            double[] at = brushAt;
+            if (at == null || model == null) return;
+            if (copying != null) { Consumer<double[]> c = copying; copying = null; c.accept(at); return; }
+            Stamp s = stamp;
+            PictureStamp p = picture;
+            double r = stampRadius, h = stampHeight, t = stampTurn;
+            later(() -> {
+                int[] b = Stamp.bounds(model, at[0], at[1], r);
+                history.begin(p == null ? s.title : p.name);
+                history.touch(b[0], b[1], b[2], b[3]);
+                if (p != null) p.put(model, at[0], at[1], r, h, t); else s.put(model, at[0], at[1], r, h, t, System.nanoTime() & 0xfffff);
+                history.end();
+                settle();
+                told();
+            });
+        }
+
         private void fillAt(MouseEvent e) {
             double[] p = under(e.getX(), e.getY());
             TerrainModel m = model;
@@ -461,6 +504,7 @@ final class Viewport extends JComponent {
         else {
             g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
             g.drawImage(f.image, 0, 0, getWidth(), getHeight(), null);
+            drawRoute(g, f);
             ring(g, f);
             drawCompass(g);
         }
@@ -471,11 +515,11 @@ final class Viewport extends JComponent {
     private void ring(Graphics2D g, Renderer.Frame f) {
         double[] at = brushAt;
         TerrainModel m = model;
-        if (at == null || m == null || tool == null && !waterTool || busy != null) return;
+        if (at == null || m == null || tool == null && !waterTool && !stampTool && !routeTool || busy != null) return;
         double st = scene.stretch;
-        int rings = waterTool ? 1 : 2;
+        int rings = waterTool || stampTool || routeTool ? 1 : 2;
         for (int k = 0; k < rings; k++) {
-            double r = (waterTool ? Math.max(1, m.width * 0.006) : brush.radius * (k == 0 ? 1 : 1 - brush.softness * 0.7)) * m.cell, cx = m.x(0) + (at[0] - 0.5) * m.cell, cz = -(m.y(0) - (at[1] - 0.5) * m.cell);
+            double r = (waterTool ? Math.max(1, m.width * 0.006) : stampTool ? stampRadius : routeTool ? Math.max(0.5, routeMetres / 2 / m.cell) : brush.radius * (k == 0 ? 1 : 1 - brush.softness * 0.7)) * m.cell, cx = m.x(0) + (at[0] - 0.5) * m.cell, cz = -(m.y(0) - (at[1] - 0.5) * m.cell);
             if (k == 1 && brush.softness < 0.08) break;
             Path2D p = new Path2D.Double();
             boolean pen = false;
@@ -493,6 +537,64 @@ final class Viewport extends JComponent {
             g.setColor(new Color(255, 240, 243, k == 0 ? 245 : 130));
             g.draw(p);
         }
+    }
+
+    /** The route so far, and on to the mouse. */
+    private void drawRoute(Graphics2D g, Renderer.Frame f) {
+        TerrainModel m = model;
+        if (!routeTool || routePoints.isEmpty() || m == null) return;
+        int n = routePoints.size() + (brushAt == null ? 0 : 1);
+        double[] p = new double[n * 2];
+        for (int i = 0; i < n; i++) { double[] q = i < routePoints.size() ? routePoints.get(i) : brushAt; p[i * 2] = q[0]; p[i * 2 + 1] = q[1]; }
+        double[] c = Route.curve(p);
+        Path2D line = new Path2D.Double();
+        boolean pen = false;
+        for (int i = 0; i < c.length; i += 2) {
+            double[] s = onScreen(f, m, c[i], c[i + 1]);
+            if (s == null) { pen = false; continue; }
+            if (pen) line.lineTo(s[0], s[1]); else line.moveTo(s[0], s[1]);
+            pen = true;
+        }
+        g.setStroke(new BasicStroke(Theme.px(5), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.setColor(new Color(20, 8, 14, 130));
+        g.draw(line);
+        g.setStroke(new BasicStroke(Theme.px(2.6), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.setColor(route == Route.RIVER ? new Color(0x9fd4ee) : new Color(0xfff0f3));
+        g.draw(line);
+        for (double[] q : routePoints) {
+            double[] s = onScreen(f, m, q[0], q[1]);
+            if (s == null) continue;
+            int r = Theme.px(5);
+            g.setColor(new Color(20, 8, 14, 160));
+            g.fillOval((int) s[0] - r - 1, (int) s[1] - r - 1, r * 2 + 2, r * 2 + 2);
+            g.setColor(Theme.go);
+            g.fillOval((int) s[0] - r + 1, (int) s[1] - r + 1, r * 2 - 2, r * 2 - 2);
+        }
+    }
+
+    private double[] onScreen(Renderer.Frame f, TerrainModel m, double c, double r) {
+        double x = m.x(0) + (c - 0.5) * m.cell, y = m.y(0) - (r - 0.5) * m.cell;
+        double[] s = f.screen(x, m.groundAt(x, y) * scene.stretch + m.cell * 0.1, -y);
+        return s == null ? null : new double[] { s[0] * getWidth(), s[1] * getHeight() };
+    }
+
+    /** Lays what's been drawn. */
+    void finishRoute() {
+        if (routePoints.size() < 2) { status.accept("Click at least two places first"); return; }
+        double[] p = new double[routePoints.size() * 2];
+        for (int i = 0; i < routePoints.size(); i++) { p[i * 2] = routePoints.get(i)[0]; p[i * 2 + 1] = routePoints.get(i)[1]; }
+        routePoints.clear();
+        Route r = route;
+        double wide = routeMetres;
+        later(() -> {
+            int[] b = r.bounds(model, p, wide);
+            history.begin(r.title);
+            history.touch(b[0], b[1], b[2], b[3]);
+            r.lay(model, p, wide);
+            history.end();
+            settle();
+            told();
+        });
     }
 
     private void drawCompass(Graphics2D g) {

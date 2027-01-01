@@ -457,7 +457,7 @@ final class Renderer {
         LandClass c = LandClass.of(p.classes[i]);
         if (p.water[i] != BlockPlan.DRY) return Renderer.blend(0x4a7f9c, 0x2b5674, Math.min(1, (p.water[i] - p.top[i]) * p.options.up() / 12));
         double k = 1 + (Noise.random(13, x, z) - 0.5) * 0.16;
-        int rgb = Scene.natural(c);
+        int rgb = c.natural();
         return Scene.byteOf((rgb >> 16 & 255) * k) << 16 | Scene.byteOf((rgb >> 8 & 255) * k) << 8 | Scene.byteOf((rgb & 255) * k);
     }
 

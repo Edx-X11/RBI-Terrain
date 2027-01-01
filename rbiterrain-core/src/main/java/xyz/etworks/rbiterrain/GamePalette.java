@@ -23,12 +23,19 @@ public final class GamePalette {
     final Ground[] ground = new Ground[32];
     final Map<String, String[]> parts = new LinkedHashMap<>();
     final List<Tree> trees = new ArrayList<>();
+    final List<Ore> ores = new ArrayList<>();
 
     static final class Ground {
         String[] top;
         String under, biome;
         String[] plants = new String[0];
         double[] plantUpTo = new double[0];   // running totals, to pick with one random number
+    }
+
+    static final class Ore {
+        String block, deep;
+        int low, high;
+        double share;
     }
 
     static final class Tree {
@@ -73,6 +80,17 @@ public final class GamePalette {
         for (Map.Entry<?, ?> e : ((Map<?, ?>) need(o, "parts")).entrySet()) parts.put(String.valueOf(e.getKey()), texts(e.getValue()));
         for (String p : new String[] { "water", "stone", "deep", "floor", "wall", "window", "roof", "storey" })
             if (!parts.containsKey(p)) throw new IllegalArgumentException("parts needs \"" + p + "\"");
+        if (o.get("ores") instanceof List)
+            for (Object t : (List<?>) o.get("ores")) {
+                Map<?, ?> e = (Map<?, ?>) t;
+                Ore r = new Ore();
+                r.block = text(e, "block");
+                r.deep = e.get("deep") == null ? r.block : text(e, "deep");
+                r.low = whole(e, "low");
+                r.high = whole(e, "high");
+                r.share = ((Number) need(e, "share")).doubleValue();
+                ores.add(r);
+            }
         if (o.get("trees") instanceof List) {
             double sum = 0;
             for (Object t : (List<?>) o.get("trees")) {

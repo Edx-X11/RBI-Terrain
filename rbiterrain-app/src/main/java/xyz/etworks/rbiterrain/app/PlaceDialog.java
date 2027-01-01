@@ -34,6 +34,11 @@ final class PlaceDialog {
 
     static Wish show(Studio s) { return new PlaceDialog().open(s); }
 
+    /** Starts at a place somebody chose elsewhere. They still have to press the button. */
+    static Wish show(Studio s, PlaceLink at) { PlaceDialog d = new PlaceDialog(); d.at = at; return d.open(s); }
+
+    private PlaceLink at;
+
     private Wish open(Studio s) {
         studio = s;
         map = new ReliefMap(Studio.cache());
@@ -48,7 +53,7 @@ final class PlaceDialog {
         });
         search.addActionListener(e -> { if (Gazetteer.point(search.getText()) == null) online(); });
         int[] sizes = { 512, 1024, 2048 };
-        Ui.Check streets = new Ui.Check("Roads, buildings, woods and lochs", true, v -> w.streets = v);
+        Ui.Check streets = new Ui.Check("Roads, buildings and mapped lochs", true, v -> w.streets = v);
         JPanel under = Ui.stack(10, Ui.stack(5, Ui.words("Name"), name), size, Ui.stack(5, Ui.words("Detail"), new Ui.Choice(new String[] { "Quick", "Good", "Finest" }, 1, i -> { w.cells = sizes[i]; facts(); })), streets, facts);
         JPanel left = new JPanel(new BorderLayout(0, Theme.px(10)));
         left.setOpaque(false);
@@ -59,7 +64,7 @@ final class PlaceDialog {
         side.setPreferredSize(new Dimension(Theme.px(340), 0));
         JPanel foot = new JPanel(new BorderLayout());
         foot.setOpaque(false);
-        Ui.Words credit = Ui.quiet("Heights: Terrain Tiles. Everything else: © OpenStreetMap contributors.");
+        Ui.Words credit = Ui.quiet("Heights: Terrain Tiles. Map: © OpenStreetMap contributors. Ground: ESA WorldCover.");
         foot.add(Ui.pad(credit, 7, 8, 0, 8));
         JPanel go = Ui.row(8, new Ui.Button("Cancel", null, Ui.Look.QUIET, () -> d[0].dispose()), new Ui.Button("Get this place", null, Ui.Look.MAIN, () -> {
             w.name = name.getText().trim().isEmpty() ? "My place" : name.getText().trim();
@@ -76,7 +81,7 @@ final class PlaceDialog {
         d[0] = Ui.dialog(s.frame, "Get a real place", all, 1060, 700);
         rows(Gazetteer.all());
         d[0].addWindowListener(new java.awt.event.WindowAdapter() {
-            @Override public void windowOpened(java.awt.event.WindowEvent e) { map.look(56.190, -4.633, 9); search.requestFocusInWindow(); }
+            @Override public void windowOpened(java.awt.event.WindowEvent e) { if (at == null) map.look(56.190, -4.633, 9); else { name.setText(at.name); size.show(at.km); map.look(at.lat, at.lon, at.km); facts(); } search.requestFocusInWindow(); }
         });
         facts();
         d[0].setVisible(true);

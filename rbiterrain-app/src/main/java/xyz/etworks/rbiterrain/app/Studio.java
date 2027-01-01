@@ -41,12 +41,16 @@ import xyz.etworks.rbiterrain.Erosion;
 import xyz.etworks.rbiterrain.Exports;
 import xyz.etworks.rbiterrain.Generator;
 import xyz.etworks.rbiterrain.GeoBox;
+import xyz.etworks.rbiterrain.GodotProject;
 import xyz.etworks.rbiterrain.Heightmaps;
 import xyz.etworks.rbiterrain.Http;
 import xyz.etworks.rbiterrain.LandClass;
 import xyz.etworks.rbiterrain.Meshes;
 import xyz.etworks.rbiterrain.MinecraftWorld;
 import xyz.etworks.rbiterrain.PackageReader;
+import xyz.etworks.rbiterrain.PictureStamp;
+import xyz.etworks.rbiterrain.Route;
+import xyz.etworks.rbiterrain.Stamp;
 import xyz.etworks.rbiterrain.TerrainBuilder;
 import xyz.etworks.rbiterrain.TerrainModel;
 
@@ -65,6 +69,7 @@ final class Studio {
     private int chosen;
     private Path file;
     private boolean changed;
+    private final Recovery recovery = new Recovery(home().resolve("recovered"));
     private double hour = 9.5, stretch = 1;
     private boolean trees = true, buildings = true, contours;
 
@@ -93,7 +98,7 @@ final class Studio {
         view.brush.radius = 22;
         build();
         frame.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
-        frame.addWindowListener(new WindowAdapter() { @Override public void windowClosing(WindowEvent e) { if (mayLose("close")) System.exit(0); } });
+        frame.addWindowListener(new WindowAdapter() { @Override public void windowClosing(WindowEvent e) { if (mayLose("close")) { recovery.done(); System.exit(0); } } });
         try { frame.setIconImage(ImageIO.read(Studio.class.getResource("/img/icon.png"))); } catch (IOException | IllegalArgumentException e) { /* the window does without */ }
         Dimension s = Toolkit.getDefaultToolkit().getScreenSize();
         frame.setSize(Math.min(s.width - 40, Theme.px(1360)), Math.min(s.height - 70, Theme.px(860)));
@@ -109,6 +114,24 @@ final class Studio {
             }
         });
         keys();
+        javax.swing.Timer t = new javax.swing.Timer(60_000, e -> { if (changed && view.busy == null) view.still(m -> { if (!view.stroking()) recovery.keep(m); }); });
+        t.start();
+    }
+
+    /** Offers back land from a time the app, or the computer, stopped without warning. True if it was taken. */
+    boolean recover() {
+        Path p = recovery.left();
+        if (p == null) return false;
+        int a = Ui.ask(frame, "Bring back your last land?", "RBI Terrain stopped before its changes were saved. It kept a copy from up to a minute before.", "Delete it", "Bring it back");
+        if (a < 0) return false;   // asks again next time
+        try {
+            if (a == 1) { start(PackageReader.read(p), null, true); status.say("Brought back. Save it to keep it"); }
+            recovery.forget(p);
+            return a == 1;
+        } catch (IOException e) {
+            Ui.tell(frame, "It couldn't be brought back", e.getMessage() + ". The copy is still in " + p + ".");
+            return false;
+        }
     }
 
     // ------------------------------------------------------------ putting the window together
@@ -132,14 +155,14 @@ final class Studio {
         top.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.line), top.getBorder()));
         all.add(top, BorderLayout.NORTH);
 
-        String[] names = { "Look", "Raise", "Lower", "Smooth", "Flatten", "Roughen", "Rain", "Scree", "Terrace", "Paint", "Water" };
-        Icon[] icons = { Icon.LOOK, Icon.RAISE, Icon.LOWER, Icon.SMOOTH, Icon.FLATTEN, Icon.ROUGHEN, Icon.ERODE, Icon.SCREE, Icon.TERRACE, Icon.PAINT, Icon.WATER };
+        String[] names = { "Look", "Raise", "Lower", "Smooth", "Flatten", "Roughen", "Rain", "Scree", "Terrace", "Paint", "Water", "Stamp", "Route" };
+        Icon[] icons = { Icon.LOOK, Icon.RAISE, Icon.LOWER, Icon.SMOOTH, Icon.FLATTEN, Icon.ROUGHEN, Icon.ERODE, Icon.SCREE, Icon.TERRACE, Icon.PAINT, Icon.WATER, Icon.STAMP, Icon.ROUTE };
         tools = new Ui.Button[names.length];
         JPanel rail = Ui.stack(3);
         for (int i = 0; i < names.length; i++) {
             int k = i;
             tools[i] = new Ui.Button(names[i], icons[i], Ui.Look.TOOL, () -> use(k));
-            tools[i].tip(i == 0 ? "Look around (Esc)" : about(i) + " (" + i % 10 + (i == 10 ? "" : "") + ")");
+            tools[i].tip(i == 0 ? "Look around (Esc)" : about(i) + " (" + (i == 11 ? "T" : i == 12 ? "P" : "" + i % 10) + ")");
             rail.add(tools[i]);
         }
         JPanel railPad = Ui.pad(rail, 8, 7, 8, 7);
@@ -183,13 +206,17 @@ final class Studio {
         return tall < 250 ? Generator.Style.HILLS : m.max() > 2200 ? Generator.Style.MOUNTAINS : Generator.Style.HIGHLANDS;
     }
 
-    private String about(int k) { return k == 10 ? "Fill a hollow with water" : Brush.Tool.values()[k - 1].about; }
+    private String about(int k) { return k == 12 ? "Lay a road, a path or a river" : k == 11 ? "Put down a whole mountain, crater or glen" : k == 10 ? "Fill a hollow with water" : Brush.Tool.values()[k - 1].about; }
 
     private void use(int k) {
         chosen = k;
         for (int i = 0; i < tools.length; i++) tools[i].on(i == k);
         view.tool = k >= 1 && k <= 9 ? Brush.Tool.values()[k - 1] : null;
         view.waterTool = k == 10;
+        view.stampTool = k == 11;
+        view.routeTool = k == 12;
+        view.routePoints.clear();
+        view.copying = null;
         fillTool();
         view.repaint();
     }
@@ -204,6 +231,43 @@ final class Studio {
         if (chosen == 0) {
             toolOptions.add(Ui.heading("Look around"));
             toolOptions.add(Ui.quiet("Drag to turn. Scroll to come closer. Hold Shift and drag to slide, or use W A S D.\n\nWith a tool in hand, the right mouse button turns the view."));
+        } else if (chosen == 12) {
+            toolOptions.add(Ui.heading("Route"));
+            toolOptions.add(Ui.quiet("Click along the way it should go, then press Enter or double-click to lay it. Backspace takes back the last point."));
+            JPanel kinds = Ui.stack(3);
+            Ui.Button[] rows = new Ui.Button[Route.values().length];
+            for (Route k : Route.values()) {
+                rows[k.ordinal()] = new Ui.Button(k.title, null, Ui.Look.ROW, () -> { view.route = k; view.routeMetres = k == Route.ROAD ? 12 : k == Route.PATH ? 4 : 18; fillTool(); view.repaint(); }).note(k.about);
+                rows[k.ordinal()].on(k == view.route);
+                kinds.add(rows[k.ordinal()]);
+            }
+            toolOptions.add(kinds);
+            toolOptions.add(new Ui.Slider("Width", 1, 120, view.routeMetres, true, Studio::metres, v -> { view.routeMetres = v; view.repaint(); }));
+            toolOptions.add(Ui.row(8, new Ui.Button("Lay it", null, Ui.Look.MAIN, view::finishRoute), new Ui.Button("Start again", null, Ui.Look.PLAIN, () -> { view.routePoints.clear(); view.repaint(); })));
+        } else if (chosen == 11) {
+            toolOptions.add(Ui.heading("Stamp"));
+            toolOptions.add(Ui.quiet("Click to put down a whole landform. Every one comes out a little different."));
+            JPanel kinds = Ui.stack(3);
+            if (pictures == null) pictures = PictureStamp.all(stamps());
+            for (Stamp k : Stamp.values()) {
+                Ui.Button b1 = new Ui.Button(k.title, null, Ui.Look.ROW, () -> { view.stamp = k; view.picture = null; fillTool(); }).tip(k.about);
+                b1.on(view.picture == null && k == view.stamp);
+                kinds.add(b1);
+            }
+            for (PictureStamp p : pictures) {
+                Ui.Button b1 = new Ui.Button(p.name, Icon.PICTURE, Ui.Look.ROW, () -> { view.picture = p; fillTool(); });
+                b1.on(view.picture == p);
+                kinds.add(b1);
+            }
+            toolOptions.add(kinds);
+            double most = m == null ? 400 : Math.max(20, Math.max(m.width, m.height) * 0.6);
+            toolOptions.add(new Ui.Slider("Size", 5, most, Math.min(most, view.stampRadius), true, v -> metres(v * 2 * cell) + " across", v -> { view.stampRadius = v; view.repaint(); }));
+            toolOptions.add(new Ui.Slider("Height", 2, 2000, view.stampHeight, true, Studio::metres, v -> view.stampHeight = v));
+            toolOptions.add(new Ui.Slider("Turn", 0, 180, view.stampTurn, false, v -> String.format(Locale.ROOT, "%.0f°", v), v -> view.stampTurn = v));
+            toolOptions.add(new Ui.Button("Copy one from the land", null, Ui.Look.PLAIN, () -> {
+                status.say("Put the circle round a hill and click to copy it");
+                view.copying = this::copyStamp;
+            }).tip("Makes a stamp of your own, to use here or share"));
         } else if (chosen == 10) {
             toolOptions.add(Ui.heading("Water"));
             toolOptions.add(Ui.quiet("Click in a hollow to fill it. The water rises above where you click by this much."));
@@ -255,7 +319,7 @@ final class Studio {
                 int x = i % 2 * getWidth() / 2, y = i / 2 * Theme.px(36), w = getWidth() / 2 - Theme.px(5), h = Theme.px(32);
                 boolean on = view.brush.paint == kinds[i];
                 if (on) { g.setColor(Theme.raise); g.fillRoundRect(x, y, w, h, Theme.px(9), Theme.px(9)); g.setColor(Theme.go); g.setStroke(new java.awt.BasicStroke(Theme.px(1.5))); g.drawRoundRect(x, y, w, h, Theme.px(9), Theme.px(9)); }
-                g.setColor(new java.awt.Color(Scene.natural(kinds[i])));
+                g.setColor(new java.awt.Color(kinds[i].natural()));
                 g.fillRoundRect(x + Theme.px(7), y + Theme.px(7), Theme.px(18), Theme.px(18), Theme.px(6), Theme.px(6));
                 g.setColor(on ? Theme.bright : Theme.ink);
                 g.drawString(named(kinds[i]), x + Theme.px(33), y + (h + f.getAscent() - f.getDescent()) / 2);
@@ -289,19 +353,28 @@ final class Studio {
     private void rename() {
         TerrainModel m = view.model;
         if (m == null) return;
-        Ui.Field f = new Ui.Field(m.name, "Name");
+        String n = name("Name this land", m.name, "Rename");
+        if (n != null) { m.name = n; changed = true; refresh(); }
+    }
+
+    /** Asks for a name. Null if nothing was given. */
+    private String name(String title, String now, String yes) {
+        Ui.Field f = new Ui.Field(now, "Name");
+        f.selectAll();
+        String[] said = { null };
         javax.swing.JDialog[] d = new javax.swing.JDialog[1];
-        Runnable ok = () -> { if (!f.getText().trim().isEmpty()) { m.name = f.getText().trim(); changed = true; refresh(); } d[0].dispose(); };
+        Runnable ok = () -> { if (!f.getText().trim().isEmpty()) said[0] = f.getText().trim(); d[0].dispose(); };
         f.addActionListener(e -> ok.run());
         JPanel b = new JPanel(new BorderLayout());
         b.setOpaque(false);
-        b.add(Ui.pad(Ui.stack(12, Ui.heading("Name this land"), f), 20, 22, 8, 22));
+        b.add(Ui.pad(Ui.stack(12, Ui.heading(title), f), 20, 22, 8, 22));
         JPanel row = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 0, 0));
         row.setOpaque(false);
-        row.add(new Ui.Button("Rename", null, Ui.Look.MAIN, ok));
+        row.add(new Ui.Button(yes, null, Ui.Look.MAIN, ok));
         b.add(Ui.pad(row, 4, 0, 16, 22), BorderLayout.SOUTH);
-        d[0] = Ui.dialog(frame, "Name this land", b, 400, 170);
+        d[0] = Ui.dialog(frame, title, b, 400, 170);
         d[0].setVisible(true);
+        return said[0];
     }
 
     private static final class Status extends Ui.Part {
@@ -361,7 +434,7 @@ final class Studio {
         bind(r, KeyEvent.VK_Z, menu | InputEvent.SHIFT_DOWN_MASK, view::redo);
         bind(r, KeyEvent.VK_Y, menu, view::redo);
         bind(r, KeyEvent.VK_F1, 0, this::help);
-        bind(r, KeyEvent.VK_ESCAPE, 0, () -> use(0));
+        bind(r, KeyEvent.VK_ESCAPE, 0, () -> { if (view.routeTool && !view.routePoints.isEmpty()) { view.routePoints.clear(); view.repaint(); } else use(0); });
         bind(r, KeyEvent.VK_HOME, 0, view::home);
         // Plain letters and numbers, unless somebody's typing in a box.
         KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(e -> {
@@ -376,6 +449,17 @@ final class Studio {
                 case KeyEvent.VK_E: view.fly(0, 0, 4, 1); return true;
                 case KeyEvent.VK_R: view.fly(0, 0, 0, 0.9); return true;
                 case KeyEvent.VK_F: view.fly(0, 0, 0, 1.11); return true;
+                case KeyEvent.VK_T: use(11); return true;
+                case KeyEvent.VK_P: use(12); return true;
+                case KeyEvent.VK_ENTER:
+                    if (!view.routeTool || view.routePoints.isEmpty()) return false;
+                    view.finishRoute();
+                    return true;
+                case KeyEvent.VK_BACK_SPACE:
+                    if (!view.routeTool || view.routePoints.isEmpty()) return false;
+                    view.routePoints.remove(view.routePoints.size() - 1);
+                    view.repaint();
+                    return true;
                 case KeyEvent.VK_B: look.pick(1 - look.chosen); return true;
                 case KeyEvent.VK_OPEN_BRACKET: size(1 / 1.15); return true;
                 case KeyEvent.VK_CLOSE_BRACKET: size(1.15); return true;
@@ -387,7 +471,7 @@ final class Studio {
         });
     }
 
-    private void size(double k) { view.brush.radius = Math.max(1.5, Math.min(200, view.brush.radius * k)); fillTool(); view.repaint(); }
+    private void size(double k) { if (view.stampTool) view.stampRadius = Math.max(5, view.stampRadius * k); view.brush.radius = Math.max(1.5, Math.min(200, view.brush.radius * k)); fillTool(); view.repaint(); }
 
     private static void bind(JComponent c, int key, int mods, Runnable r) {
         KeyStroke k = KeyStroke.getKeyStroke(key, mods);
@@ -398,7 +482,7 @@ final class Studio {
     private void help() {
         String k = System.getProperty("os.name", "").startsWith("Mac") ? "Cmd" : "Ctrl";
         Ui.tell(frame, "Keys and mouse", String.join("\n", "Right drag: turn the view. Middle drag, or Shift and right drag: slide.", "Scroll: closer or further. Shift and scroll: brush size.", "W A S D: move. Q E: turn. R F: closer or further. Home: see it all.",
-                "1 to 9: the tools in order. 0: water. Esc: put the tool down.", "[ and ]: brush size. B: smooth or blocks.", k + "+Z: undo. " + k + "+Shift+Z: redo.", k + "+N new, " + k + "+L real place, " + k + "+O open, " + k + "+S save, " + k + "+E export.",
+                "1 to 9: the tools in order. 0: water. T: stamp. P: route. Esc: put the tool down.", "[ and ]: brush size. B: smooth or blocks.", k + "+Z: undo. " + k + "+Shift+Z: redo.", k + "+N new, " + k + "+L real place, " + k + "+O open, " + k + "+S save, " + k + "+E export.",
                 "", "Your own block looks go in " + home().resolve("games") + "."));
     }
 
@@ -457,28 +541,54 @@ final class Studio {
         });
     }
 
-    void realPlace() {
+    void openFrom(Path p) { if (view.busy == null && mayLose("open that")) open(p); }
+
+    void realPlace() { realPlace(null); }
+
+    void realPlace(PlaceLink at) {
         if (view.busy != null || !mayLose("get another place")) return;
-        PlaceDialog.Wish w = PlaceDialog.show(this);
+        PlaceDialog.Wish w = at == null ? PlaceDialog.show(this) : PlaceDialog.show(this, at);
         if (w == null) return;
         work("Getting " + w.name, true, stop -> {
-            TerrainModel m = new TerrainBuilder(new Http(cache(), true, 1100)).maxCells(w.cells).osm(w.streets).log(t -> {
+            TerrainModel m = new TerrainBuilder(new Http(cache(), true, 1100)).maxCells(w.cells).osm(w.streets).satellite(true).log(t -> {
                 if (stop.get()) throw new IllegalStateException("stopped");
                 SwingUtilities.invokeLater(() -> { if (view.busy != null) view.work(tidy(t), -1); });
             }).build(w.name, w.box);
             if (stop.get()) return;
-            // Without OpenStreetMap there's nothing to say what covers the ground, so go by its height and slope.
-            if (!w.streets) {
-                for (int i = 0; i < m.heights.length; i++) if (m.heights[i] <= 0) { m.heights[i] = 0; m.classes[i] = (byte) LandClass.WATER.code; }
-                Generator.paint(m, style(m), m.max() - m.min(), 7);
-            }
             start(m, null, true);
         });
     }
 
-    private static String tidy(String t) { return t.startsWith("elevation") ? "Heights" + t.substring(9) : t; }
+    private static String tidy(String t) { return t.startsWith("elevation") ? "Heights" + t.substring(9) : t.startsWith("ground cover") ? "Ground cover" : t; }
 
     // ------------------------------------------------------------ files
+
+    private List<PictureStamp> pictures;
+
+    private static Path stamps() { return home().resolve("stamps"); }
+
+    private void copyStamp(double[] at) {
+        String n = name("Name this stamp", "My hill", "Keep it");
+        if (n == null) { status.say(""); return; }
+        Path p = stamps().resolve(safe(n) + ".png");
+        for (int i = 2; Files.exists(p); i++) p = stamps().resolve(safe(n) + " " + i + ".png");
+        Path to = p;
+        double r = view.stampRadius;
+        view.still(m -> {
+            String said;
+            double tall = 0;
+            try { tall = PictureStamp.copy(m, at[0], at[1], r, to); said = "Kept. Click to stamp it, or share " + to; }
+            catch (IOException e) { said = Character.toUpperCase(e.getMessage().charAt(0)) + e.getMessage().substring(1); }
+            double t = tall;
+            String s = said;
+            SwingUtilities.invokeLater(() -> {
+                pictures = PictureStamp.all(stamps());
+                for (PictureStamp q : pictures) if (t > 0 && to.getFileName().toString().equals(q.name + ".png")) { view.picture = q; view.stampHeight = t; }
+                if (view.stampTool) fillTool();
+                status.say(s);
+            });
+        });
+    }
 
     /** The system's own file window. Null if nothing was chosen. */
     private Path choose(boolean saving, String title, String name, String about, String... kinds) {
@@ -589,6 +699,7 @@ final class Studio {
         if (bad[0] != null) { Ui.tell(frame, "It couldn't be saved", bad[0] + ". Your work is still open: try saving somewhere else."); return false; }
         file = to;
         changed = false;
+        recovery.clear();
         refresh();
         status.say("Saved " + to.getFileName());
         return true;
@@ -610,6 +721,7 @@ final class Studio {
         Path to;
         switch (w.kind) {
             case WORLD: to = chooseFolder("Choose your saves folder", minecraft()); if (to != null) prefs.put("saves", to.toString()); break;
+            case GODOT: to = chooseFolder("Choose where to put the project", prefs.get("folder", System.getProperty("user.home"))); break;
             case HEIGHTS: to = chooseFolder("Choose where to put the height maps", prefs.get("folder", System.getProperty("user.home"))); break;
             case SCHEM: to = choose(true, "Export", n.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+", "-") + ".schem", "Schematics", "schem"); break;
             case UNITY: to = choose(true, "Export", n + ".rbiterrain", "RBI Terrain files", "rbiterrain"); break;
@@ -640,6 +752,12 @@ final class Studio {
                 if (stop.get()) return null;
                 break;
             case UNITY: writeSafely(m, to); break;
+            case GODOT: {
+                Path d = to.resolve(safe(m.name) + " Godot");
+                for (int i = 2; Files.exists(d); i++) d = to.resolve(safe(m.name) + " Godot " + i);
+                GodotProject.write(m, d, w.points);
+                return "The project is in the folder “" + d.getFileName() + "”. In Godot choose Import, pick its project.godot, then press play.";
+            }
             case HEIGHTS: {
                 Path d = to.resolve(safe(m.name) + " height maps");
                 for (int i = 2; Files.exists(d); i++) d = to.resolve(safe(m.name) + " height maps " + i);

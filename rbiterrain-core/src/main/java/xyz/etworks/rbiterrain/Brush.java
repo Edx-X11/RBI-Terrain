@@ -104,6 +104,28 @@ public final class Brush {
                     default:
                 }
             }
+        if (s.tool == Tool.LOWER || s.tool == Tool.FLATTEN) flow(m, b[0], b[1], b[2], b[3]);
+    }
+
+    /**
+     * Lets lochs run into ground that's been dug out beside them, inside x0, y0, x1, y1, so water never stands up
+     * like a wall. They keep their level: there's always more where that came from.
+     */
+    static void flow(TerrainModel m, int x0, int y0, int x1, int y1) {
+        int w = m.width, bw = x1 - x0 + 1;
+        int[] queue = new int[bw * (y1 - y0 + 1)];
+        int head = 0, tail = 0;
+        for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) if (m.classes[y * w + x] == LandClass.WATER.code) queue[tail++] = y * w + x;
+        while (head < tail) {
+            int i = queue[head++], x = i % w, y = i / w;
+            for (int k = 0; k < 4; k++) {
+                int nx = x + (k == 0 ? 1 : k == 1 ? -1 : 0), ny = y + (k == 2 ? 1 : k == 3 ? -1 : 0), j = ny * w + nx;
+                if (nx < x0 || ny < y0 || nx > x1 || ny > y1 || m.classes[j] == LandClass.WATER.code || m.heights[j] >= m.heights[i] - 0.05f) continue;
+                m.heights[j] = m.heights[i];
+                m.classes[j] = (byte) LandClass.WATER.code;
+                queue[tail++] = j;
+            }
+        }
     }
 
     /**

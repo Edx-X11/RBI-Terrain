@@ -17,6 +17,8 @@ public final class BlockPlan {
         /** The height in metres that becomes the game's sea level. */
         public double seaMetres = 0;
         public boolean trees = true, buildings = true;
+        /** Caves underground, and ores in the rock. */
+        public boolean caves, ores;
 
         public double up() { return metresPerBlockUp > 0 ? metresPerBlockUp : metresPerBlock; }
 
@@ -27,6 +29,8 @@ public final class BlockPlan {
             o.seaMetres = seaMetres;
             o.trees = trees;
             o.buildings = buildings;
+            o.caves = caves;
+            o.ores = ores;
             return o;
         }
     }

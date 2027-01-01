@@ -23,10 +23,10 @@ cat > "$data/applications/rbi-terrain.desktop" <<D
 Type=Application
 Name=RBI Terrain
 Comment=Shape real and made-up landscapes
-Exec="$app/rbi-terrain" %f
+Exec="$app/rbi-terrain" %u
 Icon=rbi-terrain
 Categories=Graphics;3DGraphics;
-MimeType=application/x-rbiterrain;
+MimeType=application/x-rbiterrain;x-scheme-handler/rbiterrain;
 StartupWMClass=xyz-etworks-rbiterrain-app-App
 D
 cat > "$data/mime/packages/rbi-terrain.xml" <<'M'

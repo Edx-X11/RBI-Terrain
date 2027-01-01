@@ -167,7 +167,10 @@ public final class Meshes {
         java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_RGB);
         Noise n = new Noise(9);
         for (int y = 0; y < h; y++)
-            for (int x = 0; x < w; x++) img.setRGB(x, y, Exports.tint(m.classAt((int) (x / k), (int) (y / k)).rgb, 1 + n.hills(x * 0.11, y * 0.11, 3) * 0.16));
+            for (int x = 0; x < w; x++) {
+                LandClass c = m.classAt((int) (x / k), (int) (y / k));
+                img.setRGB(x, y, Exports.tint(c.natural(), c == LandClass.WATER ? 1 : 1 + n.hills(x * 0.11, y * 0.11, 3) * 0.16));
+            }
         ByteArrayOutputStream o = new ByteArrayOutputStream();
         ImageIO.write(img, "png", o);
         return o.toByteArray();

@@ -20,6 +20,8 @@ rbi-terrain build --bbox SOUTH,WEST,NORTH,EAST --name "My place"
 | `--out DIR` | Where the files go (default `out`) |
 | `--cache DIR` | The download cache (default `~/.cache/rbi-terrain`) |
 | `--web SIDE` | The web preview's resolution (default 512) |
+| `--no-osm` | Leave out OpenStreetMap: heights and satellite cover only |
+| `--no-satellite` | Leave out ESA WorldCover |
 | `--offline` | Use only the cache; fail clearly if something's missing |
 
 It writes `ID.rbiterrain`, `ID-preview.png` and `ID-web.json`.
@@ -45,10 +47,11 @@ The elevation data is about 25 to 30 m apart in Scotland, so cells finer than th
 
 | Option | What it does |
 | --- | --- |
-| `--to KIND` | `minecraft`, `schem`, `glb`, `obj`, `stl` or `heights` |
+| `--to KIND` | `minecraft`, `schem`, `godot`, `glb`, `obj`, `stl` or `heights` |
 | `--block METRES` | The size of a block (default 1). Land too tall for the game is squashed to fit |
 | `--sea METRES` | The height that becomes the game's sea level |
 | `--game FILE.json` | [[Your own blocks|Your-Own-Blocks]] |
+| `--caves`, `--ores` | Caves underground, and ores in the rock |
 | `--no-trees`, `--no-buildings` | Leave them out |
 | `--points N` | The most points along a model's side (default 1024) |
 | `--size N` | Height map size: 257, 513, 1025, 2049 or 4097 |

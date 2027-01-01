@@ -16,6 +16,8 @@ public final class Credits {
             + "built from SRTM, GMTED2010, ETOPO1, NED, EU-DEM and other public sources; EU-DEM produced using Copernicus data and "
             + "information funded by the European Union: https://registry.opendata.aws/terrain-tiles/";
 
+    public static final String WORLDCOVER = "Ground cover © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, CC BY 4.0: https://esa-worldcover.org/";
+
     /** The credit lines for the sources a build used. */
     public static List<String> forSources(boolean elevation, boolean osm) {
         List<String> out = new ArrayList<>();

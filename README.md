@@ -17,15 +17,16 @@
 
 - **Start from a real place.** Search, paste a map link or drag the map, and get its hills, lochs, roads and buildings from open map data.
 - **Or make one up.** Highlands, islands, mountains, desert, hills or a blank sheet, weathered by simulated rain.
-- **Shape it.** Raise, lower, smooth, flatten, roughen, rain, scree, terrace, paint, and fill hollows with water.
+- **Shape it.** Raise, lower, smooth, flatten, roughen, rain, scree, terrace, paint, and fill hollows with water. Lay roads and rivers. Stamp down a whole volcano, or a hill you copied from somewhere else.
 - **See it smooth or in blocks**, at any time of day.
 - **Take it with you:**
 
 | For | You get |
 | --- | --- |
-| Minecraft: Java Edition 1.21 and newer | A world for your saves folder, or a `.schem` for WorldEdit |
+| Minecraft: Java Edition 1.21 and newer | A world for your saves folder, with caves and ores, or a `.schem` for WorldEdit |
 | Unity and VRChat | A `.rbiterrain` for the E_DX tool, or height maps |
-| Unreal, Godot, Roblox and others | 16-bit height maps, a colour picture and a mask for each kind of ground |
+| Godot 4 | A whole project: open it, press play and fly about |
+| Unreal, Roblox and others | 16-bit height maps, a colour picture and a mask for each kind of ground |
 | Blender and anything 3D | glTF (`.glb`) or OBJ |
 | A 3D printer | A solid STL with a flat base |
 
@@ -50,7 +51,7 @@ More in the [guide](https://github.com/Edx-X11/RBI-Terrain/wiki/Command-Line).
 
 ## Next
 
-Exports for Marshintine, caves, and ground cover from satellite maps. After that, a Minecraft mod that builds the real Earth as you walk it. See the [roadmap](https://github.com/Edx-X11/RBI-Terrain/wiki/Roadmap).
+Projects for more engines. After that, a Minecraft mod that builds the real Earth as you walk it. See the [roadmap](https://github.com/Edx-X11/RBI-Terrain/wiki/Roadmap).
 
 ## In Unity (VRChat)
 
@@ -61,6 +62,7 @@ heights, ground cover, a water surface and the buildings. See the [Terrain wiki 
 ## The data, and who made it
 
 - **Buildings, roads, rivers, lochs, woods and land use:** © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the Open Database Licence, through the Overpass API (three public servers, tried in turn).
+- **Ground nobody has mapped:** [ESA WorldCover 2021](https://esa-worldcover.org/), CC BY 4.0. © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium.
 - **Ground height:** the [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) open dataset (Mapzen and contributors), built from SRTM, GMTED2010, ETOPO1, EU-DEM and other public sources. EU-DEM was produced using Copernicus data and information funded by the European Union.
 
 Every file RBI Terrain makes carries these credits, and so do the site, the app and the mod. Downloads are polite: a clear User-Agent, a pause between requests, retries that back off, and a disk cache so nothing is fetched twice.

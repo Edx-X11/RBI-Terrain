@@ -57,9 +57,15 @@ jobs:
       - name: Get Ben Lomond and part of the loch, on Java 8
         run: |
           J="$JAVA_HOME_8_X64/bin/java -jar $(ls rbiterrain-app/build/libs/rbi-terrain-*.jar)"
-          $J build --bbox 56.160,-4.700,56.215,-4.590 --name "Ben Lomond" --max 768 --out live
+          $J build --bbox 56.160,-4.700,56.215,-4.590 --name "Ben Lomond" --max 768 --out live | tee log.txt
+          unzip -p live/ben-lomond.rbiterrain landcover.u8 | od -An -v -tu1 -w1 | sort | uniq -c | sort -rn
           $J export live/ben-lomond.rbiterrain --to minecraft --out live/world --block 4
           test -f live/world/"Ben Lomond"/level.dat
+          grep -q "pieces from ESA WorldCover" log.txt
+          # a desert, with no map at all: it should be mostly sand
+          $J build --bbox 29.960,31.110,29.990,31.150 --name Giza --max 400 --no-osm --out live | tee giza.txt
+          grep -q "pieces from ESA WorldCover" giza.txt
+          unzip -p live/giza.rbiterrain landcover.u8 | od -An -v -tu1 -w1 | sort | uniq -c | sort -rn
       - name: Ask the place search the way the app does
         run: |
           curl -fsS -A "RBI-Terrain/ci (+https://github.com/Edx-X11/RBI-Terrain)" "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=Alexandria%20Dunbartonshire" | tee s.json

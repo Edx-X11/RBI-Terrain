@@ -98,4 +98,33 @@ class AppTest {
         assertEquals(10f, m.heightAt(6, 6));
         assertEquals(10, m.cell, 1e-9);
     }
+
+    @Test void aLandLeftBehindIsFoundAndOneInUseIsnt() throws Exception {
+        TerrainModel m = Generator.make(Generator.Style.FLAT, 32, 320, 10, 0, 1, (a, b) -> {}, () -> false);
+        Recovery open = new Recovery(dir);
+        open.keep(m);
+        for (int i = 0; i < 100 && java.nio.file.Files.list(dir).noneMatch(p -> p.toString().endsWith(".rbiterrain")); i++) Thread.sleep(50);
+        assertNull(new Recovery(dir).left());
+        // One whose window is gone: the copy is there, and nobody holds its lock.
+        java.nio.file.Files.copy(java.nio.file.Files.list(dir).filter(p -> p.toString().endsWith(".rbiterrain")).findFirst().get(), dir.resolve("old.rbiterrain"));
+        java.nio.file.Files.write(dir.resolve("old.lock"), new byte[0]);
+        Recovery next = new Recovery(dir);
+        assertEquals("old.rbiterrain", next.left().getFileName().toString());
+        next.forget(next.left());
+        assertNull(next.left());
+        open.done();
+        next.done();
+        assertEquals(0L, java.nio.file.Files.list(dir).filter(p -> p.toString().endsWith(".rbiterrain")).count());
+    }
+
+    @Test void placeLinksAreReadCarefully() {
+        PlaceLink p = PlaceLink.parse("rbiterrain:56.19,-4.633?km=9&name=Ben%20Lomond");
+        assertEquals(56.19, p.lat, 1e-9);
+        assertEquals(-4.633, p.lon, 1e-9);
+        assertEquals(9, p.km, 1e-9);
+        assertEquals("Ben Lomond", p.name);
+        assertEquals(40, PlaceLink.parse("rbiterrain://1,2?km=99999").km, 1e-9);
+        assertEquals(6, PlaceLink.parse("rbiterrain:1,2?km=NaN&name=%zz").km, 1e-9);
+        for (String bad : new String[] { "rbiterrain:91,0", "rbiterrain:", "https://x/1,2", "rbiterrain:1,2;rm", "places" }) assertNull(PlaceLink.parse(bad));
+    }
 }

@@ -54,7 +54,7 @@ public final class Cli {
         String place = null, bbox = null, name = null, out = "out", cache = null;
         double cell = 0;
         int web = 512, max = 2048;
-        boolean offline = false;
+        boolean offline = false, cover = true, osm = true;
         for (int i = 1; i < args.length; i++) {
             switch (args[i]) {
                 case "--place": place = args[++i]; break;
@@ -66,6 +66,8 @@ public final class Cli {
                 case "--cache": cache = args[++i]; break;
                 case "--web": web = Integer.parseInt(args[++i]); break;
                 case "--offline": offline = true; break;
+                case "--no-satellite": cover = false; break;
+                case "--no-osm": osm = false; break;
                 default: throw new IllegalArgumentException("unknown option " + args[i]);
             }
         }
@@ -84,7 +86,7 @@ public final class Cli {
 
         Path cacheDir = cache != null ? Paths.get(cache) : Paths.get(System.getProperty("user.home"), ".cache", "rbi-terrain");
         Http http = new Http(cacheDir, !offline, 1100);
-        TerrainModel m = new TerrainBuilder(http).cell(cell).maxCells(max).log(System.out::println).build(name, box);
+        TerrainModel m = new TerrainBuilder(http).cell(cell).maxCells(max).satellite(cover).osm(osm).log(System.out::println).build(name, box);
         Path dir = Paths.get(out);
         Files.createDirectories(dir);
         Exports.writePackage(m, dir.resolve(id + ".rbiterrain"));
@@ -139,6 +141,8 @@ public final class Cli {
                 case "--size": size = Integer.parseInt(a[++i]); break;
                 case "--mm": mm = Double.parseDouble(a[++i]); break;
                 case "--taller": tall = Double.parseDouble(a[++i]); break;
+                case "--caves": o.caves = true; break;
+                case "--ores": o.ores = true; break;
                 case "--no-trees": o.trees = false; break;
                 case "--no-buildings": o.buildings = false; break;
                 default:
@@ -164,8 +168,9 @@ public final class Cli {
             case "glb": Meshes.glb(m, file = dir.resolve(name + ".glb"), points); break;
             case "obj": Meshes.obj(m, file = dir.resolve(name + ".obj"), points); break;
             case "stl": Meshes.stl(m, file = dir.resolve(name + ".stl"), points, mm, base, tall); break;
+            case "godot": GodotProject.write(m, file = dir.resolve(name + "-godot"), points); break;
             case "heights": Heightmaps.write(m, file = dir.resolve(name + "-heights"), name, size > 0 ? size : Heightmaps.sizeFor(m)); break;
-            default: throw new IllegalArgumentException("--to can be minecraft, schem, glb, obj, stl or heights");
+            default: throw new IllegalArgumentException("--to can be minecraft, schem, godot, glb, obj, stl or heights");
         }
         System.out.println("wrote " + file);
     }
@@ -178,10 +183,10 @@ public final class Cli {
                 "  rbiterrain build --place loch-lomond      build one (writes .rbiterrain, a preview PNG and web JSON)",
                 "  rbiterrain build --bbox S,W,N,E --name \"My place\"",
                 "  rbiterrain make --style highlands --km 4    make up a landscape (also --height --rain --cells --seed --out)",
-                "  rbiterrain export FILE --to KIND --out DIR  minecraft, schem, glb, obj, stl or heights",
+                "  rbiterrain export FILE --to KIND --out DIR  minecraft, schem, godot, glb, obj, stl or heights",
                 "",
-                "Export options: --block METRES  --sea METRES  --game FILE.json  --points N  --size N  --mm N  --taller N  --no-trees  --no-buildings",
-                "Build options: --cell METRES  --max CELLS  --out DIR  --cache DIR  --web SIDE  --offline",
+                "Export options: --block METRES  --sea METRES  --game FILE.json  --points N  --size N  --mm N  --taller N  --caves  --ores  --no-trees  --no-buildings",
+                "Build options: --cell METRES  --max CELLS  --out DIR  --cache DIR  --web SIDE  --no-osm  --no-satellite  --offline",
                 "Data: OpenStreetMap (ODbL) and the Terrain Tiles open dataset; credits are written into every export."));
     }
 }
