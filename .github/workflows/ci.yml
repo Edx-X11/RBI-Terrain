@@ -57,11 +57,16 @@ jobs:
       - name: Get Ben Lomond and part of the loch, on Java 8
         run: |
           J="$JAVA_HOME_8_X64/bin/java -jar $(ls rbiterrain-app/build/libs/rbi-terrain-*.jar)"
-          $J build --bbox 56.160,-4.700,56.215,-4.590 --name "Ben Lomond" --max 768 --no-lidar --out live | tee log.txt
+          $J build --bbox 56.160,-4.700,56.215,-4.590 --name "Ben Lomond" --max 768 --out live | tee log.txt
           unzip -p live/ben-lomond.rbiterrain landcover.u8 | od -An -v -tu1 -w1 | sort | uniq -c | sort -rn
           $J export live/ben-lomond.rbiterrain --to minecraft --out live/world --block 4
           test -f live/world/"Ben Lomond"/level.dat
           grep -q "pieces from ESA WorldCover" log.txt
+          # Alexandria has been measured by laser three times. The laser heights should be there, and in the right place
+          for lidar in "" --no-lidar; do $J build --place alexandria --cell 4 --no-osm --no-satellite $lidar --out "live/laser$lidar" | tee "laser$lidar.txt"; done
+          grep -q "% of the land" laser.txt
+          pip install --quiet --break-system-packages numpy
+          python3 tools/compare-heights.py live/laser/alexandria.rbiterrain live/laser--no-lidar/alexandria.rbiterrain
           # a desert, with no map at all: it should be mostly sand
           $J build --bbox 29.960,31.110,29.990,31.150 --name Giza --max 400 --no-osm --out live | tee giza.txt
           grep -q "pieces from ESA WorldCover" giza.txt
