@@ -13,6 +13,10 @@ import java.util.Map;
 public final class Json {
     private final String s;
     private int i;
+    private int deep;
+
+    /** How many lists and objects can sit inside each other. Real files use under ten. */
+    private static final int DEEPEST = 200;
 
     private Json(String s) { this.s = s; }
 
@@ -33,8 +37,13 @@ public final class Json {
         if (i >= s.length()) throw error("unexpected end");
         char c = s.charAt(i);
         switch (c) {
-            case '{': return object();
-            case '[': return array();
+            case '{':
+            case '[': {
+                if (++deep > DEEPEST) throw error("too many lists inside each other");
+                Object v = c == '{' ? object() : array();
+                deep--;
+                return v;
+            }
             case '"': return string();
             case 't': word("true"); return Boolean.TRUE;
             case 'f': word("false"); return Boolean.FALSE;

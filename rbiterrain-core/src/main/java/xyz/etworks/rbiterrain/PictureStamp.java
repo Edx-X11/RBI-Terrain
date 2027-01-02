@@ -11,6 +11,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
 
 /**
  * A stamp from a picture: black is the ground it's put on, and white is its full height. Any height picture works,
@@ -29,6 +31,17 @@ public final class PictureStamp {
     }
 
     public static PictureStamp read(Path p) throws IOException {
+        try (ImageInputStream in = ImageIO.createImageInputStream(p.toFile())) {
+            java.util.Iterator<ImageReader> who = ImageIO.getImageReaders(in);
+            if (!who.hasNext()) throw new IOException("that picture can't be read");
+            ImageReader by = who.next();
+            try {
+                by.setInput(in, true, true);
+                if ((long) by.getWidth(0) * by.getHeight(0) > 8192L * 8192) throw new IOException("that picture is too big. 8192 x 8192 is the most");
+            } finally {
+                by.dispose();
+            }
+        }
         BufferedImage img = ImageIO.read(p.toFile());
         if (img == null) throw new IOException("that picture can't be read");
         int step = (int) Math.ceil(Math.max(img.getWidth(), img.getHeight()) / 1024.0), w = img.getWidth() / step, h = img.getHeight() / step;

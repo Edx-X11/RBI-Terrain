@@ -58,7 +58,7 @@ public final class Elevation {
         String[] urls = new String[TEMPLATES.size()];
         for (int i = 0; i < urls.length; i++) urls[i] = String.format(TEMPLATES.get(i), zoom, x, y);
         try {
-            t = decode(http.get("terrarium", key(zoom, x, y), java.util.Arrays.asList(urls)));
+            t = http.sound("terrarium", key(zoom, x, y), () -> http.get("terrarium", key(zoom, x, y), java.util.Arrays.asList(urls)), Elevation::decode);
         } catch (Http.NotFound e) {
             t = new float[256 * 256];   // no land here
         }
@@ -72,7 +72,7 @@ public final class Elevation {
         String[] urls = new String[TEMPLATES.size()];
         for (int i = 0; i < urls.length; i++) urls[i] = String.format(TEMPLATES.get(i), z, x, y);
         try {
-            return decode(http.getOnce("terrarium", key(z, x, y), java.util.Arrays.asList(urls)));
+            return http.sound("terrarium", key(z, x, y), () -> http.getOnce("terrarium", key(z, x, y), java.util.Arrays.asList(urls)), Elevation::decode);
         } catch (Http.NotFound e) {
             return new float[256 * 256];
         }

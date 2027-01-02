@@ -50,6 +50,29 @@ public final class Cli {
         }
     }
 
+    private static double number(String option, String text, double least, double most) {
+        double v;
+        try { v = Double.parseDouble(text); } catch (NumberFormatException e) { v = Double.NaN; }
+        if (!(v >= least && v <= most)) throw new IllegalArgumentException(String.format(Locale.ROOT, "%s takes a number from %s to %s, not \"%s\"", option, plain(least), plain(most), text));
+        return v;
+    }
+
+    private static String plain(double v) { return v == Math.rint(v) ? String.valueOf((long) v) : String.valueOf(v); }
+
+    private static Generator.Style style(String text) {
+        StringBuilder all = new StringBuilder();
+        for (Generator.Style s : Generator.Style.values()) {
+            if (s.name().equalsIgnoreCase(text)) return s;
+            all.append(all.length() == 0 ? "" : ", ").append(s.name().toLowerCase(Locale.ROOT));
+        }
+        throw new IllegalArgumentException("--style can be " + all);
+    }
+
+    private static String dashes(String name) {
+        String s = name.replaceAll("[^\\p{L}\\p{M}\\p{N}]+", "-").replaceAll("^-|-$", "");
+        return Names.file(s, "land").replace(' ', '-');
+    }
+
     private static void build(String[] args) throws Exception {
         String place = null, bbox = null, name = null, out = "out", cache = null;
         double cell = 0;
@@ -60,11 +83,11 @@ public final class Cli {
                 case "--place": place = args[++i]; break;
                 case "--bbox": bbox = args[++i]; break;
                 case "--name": name = args[++i]; break;
-                case "--cell": cell = Double.parseDouble(args[++i]); break;
-                case "--max": max = Integer.parseInt(args[++i]); break;
+                case "--cell": cell = number("--cell", args[++i], 0, 100000); break;
+                case "--max": max = (int) number("--max", args[++i], 16, 8192); break;
                 case "--out": out = args[++i]; break;
                 case "--cache": cache = args[++i]; break;
-                case "--web": web = Integer.parseInt(args[++i]); break;
+                case "--web": web = (int) number("--web", args[++i], 16, 4096); break;
                 case "--offline": offline = true; break;
                 case "--no-satellite": cover = false; break;
                 case "--no-lidar": lidar = false; break;
@@ -81,7 +104,7 @@ public final class Cli {
             if (name == null) name = p.name();
         } else if (bbox != null) {
             box = GeoBox.parse(bbox);
-            id = name == null ? "area" : name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("^-|-$", "");
+            id = name == null ? "area" : dashes(name).toLowerCase(Locale.ROOT);
             if (name == null) name = "Area";
         } else throw new IllegalArgumentException("give --place or --bbox");
 
@@ -107,11 +130,11 @@ public final class Cli {
         String out = null, name = null;
         for (int i = 1; i < a.length; i++) {
             switch (a[i]) {
-                case "--style": style = Generator.Style.valueOf(a[++i].toUpperCase(Locale.ROOT)); break;
-                case "--km": km = Double.parseDouble(a[++i]); break;
-                case "--height": relief = Double.parseDouble(a[++i]); break;
-                case "--rain": rain = Double.parseDouble(a[++i]); break;
-                case "--cells": cells = Integer.parseInt(a[++i]); break;
+                case "--style": style = style(a[++i]); break;
+                case "--km": km = number("--km", a[++i], 0.001, 20000); break;
+                case "--height": relief = number("--height", a[++i], 0, 20000); break;
+                case "--rain": rain = number("--rain", a[++i], 0, 1); break;
+                case "--cells": cells = (int) number("--cells", a[++i], 16, 8192); break;
                 case "--seed": seed = Long.parseLong(a[++i]); break;
                 case "--name": name = a[++i]; break;
                 case "--out": out = a[++i]; break;
@@ -138,13 +161,13 @@ public final class Cli {
                 case "--to": to = a[++i]; break;
                 case "--out": out = a[++i]; break;
                 case "--game": game = a[++i]; break;
-                case "--block": block = Double.parseDouble(a[++i]); break;
-                case "--sea": sea = Double.parseDouble(a[++i]); break;
-                case "--points": points = Integer.parseInt(a[++i]); break;
-                case "--size": size = Integer.parseInt(a[++i]); break;
-                case "--studs": studs = Double.parseDouble(a[++i]); break;
-                case "--mm": mm = Double.parseDouble(a[++i]); break;
-                case "--taller": tall = Double.parseDouble(a[++i]); break;
+                case "--block": block = number("--block", a[++i], 0.01, 10000); break;
+                case "--sea": sea = number("--sea", a[++i], -12000, 12000); break;
+                case "--points": points = (int) number("--points", a[++i], 2, 8192); break;
+                case "--size": size = (int) number("--size", a[++i], 17, 8193); break;
+                case "--studs": studs = number("--studs", a[++i], 16, 100000); break;
+                case "--mm": mm = number("--mm", a[++i], 5, 5000); break;
+                case "--taller": tall = number("--taller", a[++i], 0.1, 20); break;
                 case "--caves": o.caves = true; break;
                 case "--ores": o.ores = true; break;
                 case "--no-trees": o.trees = false; break;
@@ -159,7 +182,7 @@ public final class Cli {
         TerrainModel m = PackageReader.read(Paths.get(from));
         Path dir = Paths.get(out);
         Files.createDirectories(dir);
-        String name = m.name.replaceAll("[^\\p{L}\\p{N}]+", "-").replaceAll("^-|-$", "");
+        String name = dashes(m.name);
         GamePalette g = game == null ? GamePalette.minecraft() : GamePalette.parse(new String(Files.readAllBytes(Paths.get(game)), StandardCharsets.UTF_8));
         o.metresPerBlock = block;
         o.seaMetres = sea == null ? BlockPlan.seaFor(m) : sea;

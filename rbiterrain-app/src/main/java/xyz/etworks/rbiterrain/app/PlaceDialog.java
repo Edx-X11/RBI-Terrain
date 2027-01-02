@@ -68,7 +68,8 @@ final class PlaceDialog {
         foot.add(Ui.pad(credit, 7, 8, 0, 8));
         JPanel go = Ui.row(8, new Ui.Button("Cancel", null, Ui.Look.QUIET, () -> d[0].dispose()), new Ui.Button("Get this place", null, Ui.Look.MAIN, () -> {
             w.name = name.getText().trim().isEmpty() ? "My place" : name.getText().trim();
-            w.box = GeoBox.around(map.lat, map.lon, map.km * 1000, map.km * 1000);
+            try { w.box = GeoBox.around(map.lat, map.lon, map.km * 1000, map.km * 1000); }
+            catch (IllegalArgumentException e) { facts.say("That reaches over the edge of the map. Move it a little, or make it smaller."); return; }
             answer = w;
             d[0].dispose();
         }));
@@ -132,7 +133,7 @@ final class PlaceDialog {
             List<Gazetteer.Spot> found = null;
             String why = null;
             try { found = Gazetteer.online(new Http(Studio.cache(), true, 1000), t); }
-            catch (java.io.IOException | RuntimeException e) { why = e.getMessage(); }
+            catch (java.io.IOException | RuntimeException e) { why = e.getMessage() == null ? e.toString() : e.getMessage(); }
             List<Gazetteer.Spot> f = found;
             String y = why;
             SwingUtilities.invokeLater(() -> {

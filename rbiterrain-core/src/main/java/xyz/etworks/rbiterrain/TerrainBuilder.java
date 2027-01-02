@@ -37,6 +37,7 @@ public final class TerrainBuilder {
 
     public TerrainModel build(String name, GeoBox box) throws IOException {
         double c = cell > 0 ? cell : autoCell(box, maxCells);
+        if (box.widthMetres() / c * (box.heightMetres() / c) > PackageReader.MOST_CELLS) throw new IllegalArgumentException("that's too much detail for a place this big. Use bigger cells, or a smaller place");
         int w = Math.max(2, (int) Math.round(box.widthMetres() / c)), h = Math.max(2, (int) Math.round(box.heightMetres() / c));
         TerrainModel m = new TerrainModel(name, box, c, w, h);
         LocalProjection p = LocalProjection.centredOn(box);
